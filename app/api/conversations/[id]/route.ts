@@ -1,0 +1,34 @@
+import { NextRequest } from "next/server";
+import { prisma, getOrCreateUser } from "@/lib/db/client";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+interface RouteContext {
+  params: Promise<{ id: string }>;
+}
+
+export async function GET(_req: NextRequest, ctx: RouteContext) {
+  const { id } = await ctx.params;
+  const user = await getOrCreateUser();
+  const conversation = await prisma.conversation.findFirst({
+    where: { id, userId: user.id },
+    include: { messages: { orderBy: { createdAt: "asc" } } },
+  });
+  if (!conversation) {
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
+  return Response.json({ conversation });
+}
+
+export async function DELETE(_req: NextRequest, ctx: RouteContext) {
+  const { id } = await ctx.params;
+  const user = await getOrCreateUser();
+  const result = await prisma.conversation.deleteMany({
+    where: { id, userId: user.id },
+  });
+  if (result.count === 0) {
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
+  return Response.json({ ok: true });
+}

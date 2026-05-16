@@ -1,0 +1,222 @@
+import { NextRequest } from "next/server";
+import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { getAnthropicClient, CLAUDE_MODEL } from "@/lib/ai/anthropic";
+import { buildSystemPrompt } from "@/lib/ai/prompts/conversationSystemPrompt";
+import {
+  CORRECTION_DELIMITER_START,
+  parseAssistantOutput,
+} from "@/lib/ai/prompts/correctionInstructions";
+import { isCefrLevel } from "@/lib/cefr";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+interface ChatRequestBody {
+  conversationId?: string;
+  message: string;
+  level: string;
+  topic?: string;
+}
+
+export async function POST(req: NextRequest) {
+  let body: ChatRequestBody;
+  try {
+    body = (await req.json()) as ChatRequestBody;
+  } catch {
+    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    });
+  }
+
+  if (!body.message?.trim()) {
+    return new Response(JSON.stringify({ error: "Empty message" }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    });
+  }
+
+  if (!isCefrLevel(body.level)) {
+    return new Response(JSON.stringify({ error: "Invalid CEFR level" }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    });
+  }
+
+  const user = await getOrCreateUser();
+
+  let conversation;
+  if (body.conversationId) {
+    conversation = await prisma.conversation.findFirst({
+      where: { id: body.conversationId, userId: user.id },
+      include: {
+        messages: { orderBy: { createdAt: "asc" }, take: 30 },
+      },
+    });
+    if (!conversation) {
+      return new Response(JSON.stringify({ error: "Conversation not found" }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      });
+    }
+  } else {
+    conversation = await prisma.conversation.create({
+      data: {
+        userId: user.id,
+        cefrLevel: body.level,
+        topic: body.topic ?? null,
+        title: deriveTitle(body.message),
+      },
+      include: { messages: true },
+    });
+  }
+
+  const userMessage = await prisma.message.create({
+    data: {
+      conversationId: conversation.id,
+      role: "user",
+      content: body.message,
+    },
+  });
+
+  const history = conversation.messages.map((m) => ({
+    role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
+    content: m.content,
+  }));
+  history.push({ role: "user", content: body.message });
+
+  // Conversations created in roleplay mode store their full scenario prompt
+  // in `topic` with a "roleplay:" marker so we don't need a schema change.
+  const storedTopic = conversation.topic;
+  const isRoleplay = storedTopic?.startsWith("roleplay:") ?? false;
+  const systemPrompt = buildSystemPrompt({
+    level: body.level,
+    topic: isRoleplay ? null : storedTopic,
+    roleplay: isRoleplay ? (storedTopic ?? "").slice("roleplay:".length) : null,
+  });
+
+  const anthropic = getAnthropicClient();
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let fullText = "";
+      let displayedLen = 0; // chars from fullText already sent to client
+      let suppressed = false;
+
+      const send = (event: string, data: unknown) => {
+        controller.enqueue(
+          encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+        );
+      };
+
+      send("meta", {
+        conversationId: conversation.id,
+        userMessageId: userMessage.id,
+      });
+
+      try {
+        const stream = anthropic.messages.stream({
+          model: CLAUDE_MODEL,
+          max_tokens: 600,
+          system: systemPrompt,
+          messages: history,
+        });
+
+        for await (const event of stream) {
+          if (
+            event.type === "content_block_delta" &&
+            event.delta.type === "text_delta"
+          ) {
+            fullText += event.delta.text;
+
+            if (!suppressed) {
+              const idx = fullText.indexOf(CORRECTION_DELIMITER_START);
+              if (idx === -1) {
+                // safe to flush all but the last few chars (in case the
+                // delimiter is mid-stream split across tokens)
+                const safeLen = Math.max(0, fullText.length - CORRECTION_DELIMITER_START.length);
+                if (safeLen > displayedLen) {
+                  const chunk = fullText.slice(displayedLen, safeLen);
+                  displayedLen = safeLen;
+                  send("delta", { text: chunk });
+                }
+              } else {
+                // flush everything up to the delimiter, then suppress
+                if (idx > displayedLen) {
+                  const chunk = fullText.slice(displayedLen, idx);
+                  displayedLen = idx;
+                  send("delta", { text: chunk });
+                }
+                suppressed = true;
+              }
+            }
+          }
+        }
+
+        // flush any remaining tail (case: no delimiter ever appeared)
+        if (!suppressed && fullText.length > displayedLen) {
+          send("delta", { text: fullText.slice(displayedLen) });
+        }
+
+        const parsed = parseAssistantOutput(fullText);
+
+        await prisma.$transaction([
+          prisma.message.create({
+            data: {
+              conversationId: conversation.id,
+              role: "assistant",
+              content: parsed.reply,
+            },
+          }),
+          ...(parsed.corrections
+            ? [
+                prisma.message.update({
+                  where: { id: userMessage.id },
+                  data: { corrections: JSON.stringify(parsed.corrections) },
+                }),
+              ]
+            : []),
+          prisma.conversation.update({
+            where: { id: conversation.id },
+            data: { updatedAt: new Date() },
+          }),
+        ]);
+
+        send("done", {
+          corrections: parsed.corrections,
+          reply: parsed.reply,
+        });
+      } catch (err) {
+        console.error("[chat] stream error", err);
+        const message =
+          err instanceof Error ? err.message : "Unknown error from the language model.";
+        send("error", { message });
+        // Roll back the user message we optimistically wrote at the start.
+        // Without this it would sit orphaned in the DB, get loaded into the
+        // next turn's history, and confuse the model (and the streak/stats
+        // pipeline that joins on user messages).
+        try {
+          await prisma.message.delete({ where: { id: userMessage.id } });
+        } catch {
+          /* best-effort; ignore if it's already gone */
+        }
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-cache, no-transform",
+      "x-accel-buffering": "no",
+    },
+  });
+}
+
+function deriveTitle(firstMessage: string): string {
+  const trimmed = firstMessage.trim().replace(/\s+/g, " ");
+  return trimmed.length > 60 ? `${trimmed.slice(0, 57)}…` : trimmed;
+}

@@ -1,0 +1,78 @@
+import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { previewIntervals, deserializeCard } from "@/lib/srs/scheduler";
+import { DAILY_NEW_CARD_LIMIT } from "@/lib/srs/dailyLimit";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request) {
+  const user = await getOrCreateUser();
+  const now = new Date();
+
+  // Optional `limit`: user-configurable daily cap (set in Settings).
+  // Optional `bonus`: in-session "give me N more" button.
+  // The user's preference takes precedence over the server default; bonus stacks on top.
+  const url = new URL(req.url);
+  const limitParam = parseInt(url.searchParams.get("limit") ?? "", 10);
+  const baseLimit =
+    Number.isFinite(limitParam) && limitParam >= 1
+      ? Math.min(200, Math.max(1, limitParam))
+      : DAILY_NEW_CARD_LIMIT;
+  const bonus = Math.max(0, Math.min(200, parseInt(url.searchParams.get("bonus") ?? "0", 10) || 0));
+  const newCardLimit = baseLimit + bonus;
+
+  // Pull cards. We also include not-yet-due new cards if `bonus` was requested,
+  // so the user can drain ahead of schedule for trivially known levels.
+  const dueFilter = bonus > 0
+    ? { userId: user.id }
+    : { userId: user.id, nextReviewAt: { lte: now } };
+
+  const allCards = await prisma.vocabCard.findMany({
+    where: dueFilter,
+    orderBy: { nextReviewAt: "asc" },
+    take: 400,
+    include: {
+      _count: { select: { reviewLogs: true } },
+    },
+  });
+
+  // Reviews: only those that are actually due now.
+  const reviewCards = allCards.filter(
+    (c) => c._count.reviewLogs > 0 && c.nextReviewAt.getTime() <= now.getTime()
+  );
+  const newCards = allCards.filter((c) => c._count.reviewLogs === 0);
+  const cappedNew = newCards.slice(0, newCardLimit);
+
+  const cards = [...reviewCards, ...cappedNew]
+    .sort((a, b) => a.nextReviewAt.getTime() - b.nextReviewAt.getTime())
+    .map((c) => {
+      // Compute the per-rating interval preview so the UI can show
+      // "next review in N days" on each rating button.
+      let intervals: ReturnType<typeof previewIntervals> | null = null;
+      try {
+        intervals = previewIntervals(deserializeCard(c.fsrsState), now);
+      } catch {
+        intervals = null;
+      }
+      return {
+        id: c.id,
+        word: c.word,
+        translation: c.translation,
+        definition: c.definition,
+        exampleSentence: c.exampleSentence,
+        cefrLevel: c.cefrLevel,
+        nextReviewAt: c.nextReviewAt.toISOString(),
+        intervals,
+      };
+    });
+
+  return Response.json({
+    cards,
+    counts: {
+      due: cards.length,
+      newSkipped: Math.max(0, newCards.length - cappedNew.length),
+      dailyLimit: baseLimit,
+      bonusActive: bonus,
+    },
+  });
+}

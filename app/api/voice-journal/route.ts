@@ -1,0 +1,90 @@
+import { NextRequest } from "next/server";
+import { getOrCreateUser } from "@/lib/db/client";
+import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
+import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
+import { parseLooseJson } from "@/lib/ai/jsonParse";
+import {
+  buildVoiceJournalPrompt,
+  type VoiceJournalFeedback,
+} from "@/lib/ai/prompts/voiceJournalPrompt";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+interface FeedbackBody {
+  transcript?: string;
+  level?: string;
+}
+
+/**
+ * POST /api/voice-journal
+ *
+ * The client transcribes audio via /api/transcribe (Whisper), then sends
+ * the transcript here for coaching feedback. Two steps so we can reuse
+ * the existing transcription pipeline for pronunciation drills too.
+ */
+export async function POST(req: NextRequest) {
+  const user = await getOrCreateUser();
+  let body: FeedbackBody;
+  try {
+    body = (await req.json()) as FeedbackBody;
+  } catch {
+    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+  const transcript = body.transcript?.trim();
+  if (!transcript) {
+    return Response.json({ error: "transcript is required" }, { status: 400 });
+  }
+  if (transcript.length > 4000) {
+    return Response.json(
+      { error: "transcript exceeds 4000 characters" },
+      { status: 413 }
+    );
+  }
+
+  const level: CefrLevel = isCefrLevel(body.level)
+    ? body.level
+    : isCefrLevel(user.cefrLevel)
+      ? user.cefrLevel
+      : "B1";
+
+  const anthropic = getAnthropicClient();
+  let feedback: VoiceJournalFeedback;
+  try {
+    const result = await anthropic.messages.create({
+      model: CLAUDE_FAST_MODEL,
+      max_tokens: 1500,
+      messages: [
+        {
+          role: "user",
+          content: buildVoiceJournalPrompt({ level, transcript }),
+        },
+      ],
+    });
+    const text = result.content
+      .filter((b) => b.type === "text")
+      .map((b) => (b as { text: string }).text)
+      .join("");
+    feedback = parseJson(text);
+  } catch (err) {
+    return Response.json(
+      { error: err instanceof Error ? err.message : "Coaching failed" },
+      { status: 502 }
+    );
+  }
+
+  return Response.json({ feedback });
+}
+
+function parseJson(raw: string): VoiceJournalFeedback {
+  const parsed = parseLooseJson<VoiceJournalFeedback>(raw);
+  if (
+    !parsed ||
+    typeof parsed.headline !== "string" ||
+    !Array.isArray(parsed.issues) ||
+    !Array.isArray(parsed.vocabUpgrades)
+  ) {
+    throw new Error("Voice journal feedback returned an unexpected shape");
+  }
+  return parsed as VoiceJournalFeedback;
+}

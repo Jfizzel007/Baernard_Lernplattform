@@ -1,0 +1,519 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   Theme system
+   - Six themes selected via [data-theme]:
+       light:  vibrant | paper
+       medium: sunset  | forest
+       dark:   galaxy  | cyberpunk
+   - "dark" class is added for galaxy + cyberpunk so existing
+     `dark:` Tailwind utilities keep working.
+   - Decorative background layers are layered on <body::before/::after>.
+   ============================================================ */
+
+@layer base {
+  /* ---------- Default = vibrant (modern, light, colorful) ---------- */
+  :root,
+  [data-theme="vibrant"] {
+    --background: 30 100% 99%;
+    --foreground: 240 25% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 25% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 25% 12%;
+    --primary: 263 88% 60%;          /* violet */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 280 80% 96%;
+    --secondary-foreground: 263 50% 25%;
+    --muted: 250 40% 96%;
+    --muted-foreground: 240 12% 42%;
+    --accent: 340 90% 95%;
+    --accent-foreground: 340 70% 35%;
+    --destructive: 350 85% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 250 30% 88%;
+    --input: 250 30% 88%;
+    --ring: 263 88% 60%;
+    --radius: 0.85rem;
+
+    /* gradient & accent tokens used by hero + theme-aware bits */
+    --grad-from: 263 88% 65%;        /* violet  */
+    --grad-via:  330 90% 65%;        /* pink    */
+    --grad-to:   25  95% 60%;        /* coral   */
+    --highlight: 160 70% 45%;        /* mint    */
+    --shadow-color: 263 60% 60%;
+  }
+
+  /* ---------- Paper: warm cream + sage + terracotta (light) ---------- */
+  [data-theme="paper"] {
+    --background: 35 30% 97%;
+    --foreground: 25 35% 14%;
+    --card: 35 30% 99%;
+    --card-foreground: 25 35% 14%;
+    --popover: 35 30% 99%;
+    --popover-foreground: 25 35% 14%;
+    --primary: 145 35% 32%;            /* deep sage   */
+    --primary-foreground: 35 30% 99%;
+    --secondary: 30 30% 92%;
+    --secondary-foreground: 25 30% 22%;
+    --muted: 35 20% 92%;
+    --muted-foreground: 30 15% 38%;
+    --accent: 18 60% 90%;
+    --accent-foreground: 18 65% 30%;
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 35 30% 99%;
+    --border: 30 25% 84%;
+    --input: 30 25% 88%;
+    --ring: 145 35% 32%;
+    --radius: 0.6rem;
+
+    --grad-from: 145 40% 38%;          /* sage      */
+    --grad-via:  35  60% 55%;          /* honey     */
+    --grad-to:   18  70% 55%;          /* terracotta */
+    --highlight: 145 50% 38%;
+    --shadow-color: 30 30% 50%;
+  }
+
+  /* ---------- Sunset: dusky peach + gold + coral (medium-warm) ---------- */
+  [data-theme="sunset"] {
+    --background: 25 50% 88%;
+    --foreground: 15 60% 14%;
+    --card: 25 65% 94%;
+    --card-foreground: 15 60% 14%;
+    --popover: 25 65% 94%;
+    --popover-foreground: 15 60% 14%;
+    --primary: 12 78% 48%;             /* coral red  */
+    --primary-foreground: 25 65% 96%;
+    --secondary: 25 60% 84%;
+    --secondary-foreground: 15 60% 18%;
+    --muted: 25 35% 80%;
+    --muted-foreground: 15 30% 32%;
+    --accent: 35 90% 78%;
+    --accent-foreground: 28 80% 22%;
+    --destructive: 0 75% 50%;
+    --destructive-foreground: 25 65% 98%;
+    --border: 25 35% 72%;
+    --input: 25 50% 82%;
+    --ring: 12 78% 48%;
+    --radius: 0.7rem;
+
+    --grad-from: 12 85% 55%;           /* coral     */
+    --grad-via:  28 90% 60%;           /* peach     */
+    --grad-to:   42 95% 55%;           /* gold      */
+    --highlight: 35 95% 50%;
+    --shadow-color: 18 60% 45%;
+  }
+
+  /* ---------- Forest: mossy sage + olive + warm brown (medium-cool) ---------- */
+  [data-theme="forest"] {
+    --background: 100 16% 84%;
+    --foreground: 130 35% 12%;
+    --card: 100 22% 91%;
+    --card-foreground: 130 35% 12%;
+    --popover: 100 22% 91%;
+    --popover-foreground: 130 35% 12%;
+    --primary: 145 50% 28%;            /* deep forest green */
+    --primary-foreground: 100 22% 95%;
+    --secondary: 100 18% 80%;
+    --secondary-foreground: 130 30% 16%;
+    --muted: 100 14% 78%;
+    --muted-foreground: 130 18% 30%;
+    --accent: 30 35% 80%;
+    --accent-foreground: 25 50% 22%;
+    --destructive: 0 65% 45%;
+    --destructive-foreground: 100 22% 96%;
+    --border: 110 20% 70%;
+    --input: 110 18% 80%;
+    --ring: 145 50% 28%;
+    --radius: 0.6rem;
+
+    --grad-from: 145 55% 30%;          /* deep green */
+    --grad-via:  90  45% 40%;          /* olive      */
+    --grad-to:   30  50% 38%;          /* warm brown */
+    --highlight: 145 60% 35%;
+    --shadow-color: 130 40% 20%;
+  }
+
+  /* ---------- Galaxy: deep space + nebula ---------- */
+  [data-theme="galaxy"] {
+    --background: 245 50% 5%;
+    --foreground: 230 30% 95%;
+    --card: 245 45% 10%;
+    --card-foreground: 230 30% 95%;
+    --popover: 245 50% 8%;
+    --popover-foreground: 230 30% 95%;
+    --primary: 258 90% 76%;          /* nebula violet */
+    --primary-foreground: 245 50% 8%;
+    --secondary: 245 40% 16%;
+    --secondary-foreground: 230 30% 95%;
+    --muted: 245 35% 14%;
+    --muted-foreground: 230 20% 70%;
+    --accent: 190 95% 70%;           /* starlight cyan */
+    --accent-foreground: 245 50% 8%;
+    --destructive: 0 75% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 245 35% 22%;
+    --input: 245 35% 22%;
+    --ring: 258 90% 76%;
+    --radius: 0.75rem;
+
+    --grad-from: 258 90% 65%;        /* deep violet */
+    --grad-via:  300 85% 60%;        /* nebula pink */
+    --grad-to:   190 95% 55%;        /* cyan        */
+    --highlight: 190 95% 70%;
+    --shadow-color: 258 60% 30%;
+  }
+
+  /* ---------- Cyberpunk: void + neon ---------- */
+  [data-theme="cyberpunk"] {
+    --background: 280 60% 4%;
+    --foreground: 185 100% 92%;
+    --card: 285 70% 7%;
+    --card-foreground: 185 100% 92%;
+    --popover: 285 70% 6%;
+    --popover-foreground: 185 100% 92%;
+    --primary: 185 100% 50%;         /* electric cyan */
+    --primary-foreground: 280 60% 4%;
+    --secondary: 285 60% 12%;
+    --secondary-foreground: 185 100% 92%;
+    --muted: 285 50% 10%;
+    --muted-foreground: 185 30% 65%;
+    --accent: 330 100% 58%;          /* hot magenta */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 100% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 185 80% 30%;
+    --input: 285 60% 14%;
+    --ring: 185 100% 50%;
+    --radius: 0.25rem;               /* sharp corners */
+
+    --grad-from: 185 100% 50%;       /* cyan        */
+    --grad-via:  280 100% 60%;       /* purple      */
+    --grad-to:   330 100% 58%;       /* magenta     */
+    --highlight: 55  100% 55%;       /* acid yellow */
+    --shadow-color: 185 100% 45%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  body {
+    position: relative;
+    min-height: 100vh;
+  }
+
+  /* ============================================================
+     Theme decoration layers
+     - ::before draws the BACKGROUND atmosphere (fixed, behind everything)
+     - ::after  draws the OVERLAY (grid / scanlines / vignette)
+     ============================================================ */
+
+  /* Vibrant — soft pastel aurora */
+  [data-theme="vibrant"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 600px at 8% -10%, hsl(263 100% 92% / 0.85), transparent 60%),
+      radial-gradient(900px 700px at 100% 0%,  hsl(330 100% 92% / 0.8), transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, hsl(25  100% 92% / 0.85), transparent 60%);
+  }
+
+  /* Galaxy — nebula gradients + tiny stars */
+  [data-theme="galaxy"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(1200px 700px at 12% -10%, hsl(258 80% 35% / 0.55), transparent 60%),
+      radial-gradient(900px 600px at 95% 5%,    hsl(300 80% 30% / 0.45), transparent 60%),
+      radial-gradient(800px 700px at 60% 110%,  hsl(220 90% 30% / 0.55), transparent 60%),
+      linear-gradient(180deg, hsl(245 60% 4%), hsl(245 70% 3%));
+  }
+  [data-theme="galaxy"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(1px 1px at 12% 22%, #ffffffcc 50%, transparent 51%),
+      radial-gradient(1px 1px at 27% 75%, #ffffffaa 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 41% 38%, #ffffffee 50%, transparent 51%),
+      radial-gradient(1px 1px at 55% 14%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 68% 60%, #ffffffaa 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 78% 88%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 32%, #ffffffaa 50%, transparent 51%),
+      radial-gradient(1px 1px at 7% 64%, #ffffffaa 50%, transparent 51%),
+      radial-gradient(1px 1px at 33% 9%, #ffffffaa 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 48% 92%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 92% 70%, #ffffffaa 50%, transparent 51%);
+    animation: twinkle 6s ease-in-out infinite;
+    opacity: 0.85;
+  }
+
+  /* Cyberpunk — magenta glow + cyan grid + scanlines */
+  [data-theme="cyberpunk"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 700px at 5% 0%,   hsl(330 100% 35% / 0.45), transparent 55%),
+      radial-gradient(900px 700px at 100% 0%, hsl(185 100% 35% / 0.35), transparent 55%),
+      radial-gradient(700px 600px at 50% 100%, hsl(280 100% 30% / 0.45), transparent 55%),
+      linear-gradient(180deg, hsl(280 60% 4%), hsl(290 70% 3%));
+  }
+  [data-theme="cyberpunk"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(hsl(185 100% 50% / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(185 100% 50% / 0.06) 1px, transparent 1px),
+      repeating-linear-gradient(
+        0deg,
+        transparent 0,
+        transparent 3px,
+        hsl(280 100% 5% / 0.35) 3px,
+        hsl(280 100% 5% / 0.35) 4px
+      );
+    background-size: 48px 48px, 48px 48px, 100% 100%;
+    background-position: -1px -1px, -1px -1px, 0 0;
+    mix-blend-mode: screen;
+  }
+
+  /* Vibrant — slight grain via noise overlay (very subtle) */
+  [data-theme="vibrant"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(circle at 1px 1px, hsl(263 50% 60% / 0.06) 1px, transparent 0);
+    background-size: 28px 28px;
+  }
+
+  /* Paper — warm parchment with subtle grain texture */
+  [data-theme="paper"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 600px at 8% -10%, hsl(35 50% 88% / 0.7), transparent 60%),
+      radial-gradient(900px 700px at 100% 0%, hsl(18 50% 88% / 0.55), transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, hsl(145 25% 88% / 0.5), transparent 60%),
+      hsl(35 30% 97%);
+  }
+  [data-theme="paper"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(circle at 1px 1px, hsl(30 30% 50% / 0.08) 1px, transparent 0);
+    background-size: 22px 22px;
+    opacity: 0.7;
+  }
+
+  /* Sunset — dusky peach + gold haze, golden-hour glow */
+  [data-theme="sunset"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(1100px 700px at 12% -10%, hsl(28 95% 78% / 0.6), transparent 60%),
+      radial-gradient(900px 600px at 90% 5%,    hsl(12 90% 70% / 0.5), transparent 55%),
+      radial-gradient(800px 700px at 60% 110%,  hsl(42 95% 70% / 0.55), transparent 60%),
+      linear-gradient(180deg, hsl(25 55% 90%), hsl(20 50% 84%));
+  }
+  [data-theme="sunset"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, transparent 60%, hsl(15 60% 50% / 0.08) 100%);
+  }
+
+  /* Forest — soft mossy gradients with foliage shadows */
+  [data-theme="forest"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(1000px 700px at 12% -10%, hsl(145 35% 75% / 0.55), transparent 60%),
+      radial-gradient(900px 600px at 95% 10%,   hsl(90 30% 75% / 0.5), transparent 55%),
+      radial-gradient(800px 700px at 55% 110%,  hsl(30 30% 78% / 0.45), transparent 60%),
+      linear-gradient(180deg, hsl(100 18% 86%), hsl(110 20% 80%));
+  }
+  [data-theme="forest"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(circle at 1px 1px, hsl(130 30% 30% / 0.06) 1px, transparent 0);
+    background-size: 26px 26px;
+  }
+}
+
+/* ============================================================
+   Theme-aware utility components
+   ============================================================ */
+
+@layer components {
+  .focus-ring {
+    @apply outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  /* Brand-style gradient text usable across themes */
+  .brand-gradient {
+    background: linear-gradient(
+      120deg,
+      hsl(var(--grad-from)),
+      hsl(var(--grad-via)),
+      hsl(var(--grad-to))
+    );
+    -webkit-background-clip: text;
+            background-clip: text;
+    color: transparent;
+  }
+
+  .brand-gradient-bg {
+    background: linear-gradient(
+      120deg,
+      hsl(var(--grad-from)),
+      hsl(var(--grad-via)),
+      hsl(var(--grad-to))
+    );
+  }
+
+  /* Glow border — used by cards in cyberpunk + galaxy */
+  [data-theme="cyberpunk"] .neon-card {
+    border: 1px solid hsl(var(--primary) / 0.4);
+    box-shadow:
+      0 0 0 1px hsl(var(--primary) / 0.15),
+      0 0 18px hsl(var(--primary) / 0.18),
+      inset 0 0 0 1px hsl(var(--accent) / 0.05);
+  }
+  [data-theme="cyberpunk"] .neon-card:hover {
+    border-color: hsl(var(--accent));
+    box-shadow:
+      0 0 0 1px hsl(var(--accent) / 0.5),
+      0 0 28px hsl(var(--accent) / 0.35);
+  }
+
+  [data-theme="galaxy"] .neon-card {
+    border: 1px solid hsl(var(--primary) / 0.3);
+    box-shadow:
+      0 0 24px hsl(var(--primary) / 0.18),
+      inset 0 1px 0 hsl(var(--accent) / 0.08);
+    backdrop-filter: blur(8px);
+  }
+  [data-theme="galaxy"] .neon-card:hover {
+    border-color: hsl(var(--accent) / 0.7);
+    box-shadow: 0 0 32px hsl(var(--accent) / 0.25);
+  }
+
+  [data-theme="vibrant"] .neon-card {
+    box-shadow:
+      0 1px 2px hsl(263 60% 60% / 0.05),
+      0 12px 32px -12px hsl(263 80% 60% / 0.18);
+    transition: transform 220ms ease, box-shadow 220ms ease;
+  }
+  [data-theme="vibrant"] .neon-card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 1px 2px hsl(263 60% 60% / 0.08),
+      0 22px 42px -16px hsl(330 80% 60% / 0.32);
+  }
+
+  [data-theme="paper"] .neon-card {
+    box-shadow:
+      0 1px 2px hsl(30 30% 40% / 0.06),
+      0 8px 24px -10px hsl(30 40% 40% / 0.15);
+    transition: transform 220ms ease, box-shadow 220ms ease;
+  }
+  [data-theme="paper"] .neon-card:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 1px 2px hsl(30 30% 40% / 0.08),
+      0 16px 32px -12px hsl(18 50% 50% / 0.22);
+  }
+
+  [data-theme="sunset"] .neon-card {
+    box-shadow:
+      0 1px 2px hsl(15 60% 35% / 0.07),
+      0 12px 32px -12px hsl(15 80% 50% / 0.22);
+    transition: transform 220ms ease, box-shadow 220ms ease;
+  }
+  [data-theme="sunset"] .neon-card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 1px 2px hsl(15 60% 35% / 0.1),
+      0 22px 42px -16px hsl(35 90% 55% / 0.32);
+  }
+
+  [data-theme="forest"] .neon-card {
+    box-shadow:
+      0 1px 2px hsl(130 35% 18% / 0.08),
+      0 10px 28px -12px hsl(130 35% 25% / 0.2);
+    transition: transform 220ms ease, box-shadow 220ms ease;
+  }
+  [data-theme="forest"] .neon-card:hover {
+    transform: translateY(-1.5px);
+    box-shadow:
+      0 1px 2px hsl(130 35% 18% / 0.1),
+      0 18px 36px -14px hsl(145 50% 30% / 0.28);
+  }
+
+  /* Cyberpunk: optional neon outline for primary buttons */
+  [data-theme="cyberpunk"] .btn-glow {
+    box-shadow:
+      0 0 0 1px hsl(var(--primary) / 0.4),
+      0 0 16px hsl(var(--primary) / 0.4);
+    text-shadow: 0 0 8px hsl(var(--primary) / 0.55);
+  }
+}
+
+/* ============================================================
+   Theme animations
+   ============================================================ */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.75; }
+  50%      { opacity: 1; }
+}
+
+@keyframes neon-pulse {
+  0%, 100% { box-shadow: 0 0 8px hsl(var(--primary) / 0.45), 0 0 24px hsl(var(--primary) / 0.25); }
+  50%      { box-shadow: 0 0 12px hsl(var(--primary) / 0.7), 0 0 36px hsl(var(--primary) / 0.45); }
+}
+
+@keyframes scanline {
+  0%   { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}

@@ -1,0 +1,107 @@
+import { NextRequest } from "next/server";
+import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { isCefrLevel } from "@/lib/cefr";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/**
+ * Computes "level mastery" for a CEFR level the user is studying.
+ *
+ * Returns:
+ *   - cards / known: how many of this level's cards the user has marked Easy or Shortcut
+ *   - clozePassed: has at least one cloze attempt at this level scored >= 0.8?
+ *   - recommendation: what to do next (do cloze, do level test, or nothing)
+ *
+ * The done-screen of the review session uses this to nudge the user forward
+ * once they've effectively mastered the curated vocab for their level.
+ */
+
+const KNOWN_THRESHOLD = 0.9; // 90% of cards considered known
+const CLOZE_PASS_SCORE = 0.8;
+
+export async function GET(req: NextRequest) {
+  const user = await getOrCreateUser();
+  const url = new URL(req.url);
+  const levelParam = url.searchParams.get("level");
+  const level = levelParam && isCefrLevel(levelParam) ? levelParam : user.cefrLevel;
+  if (!isCefrLevel(level)) {
+    return Response.json({ error: "Invalid level" }, { status: 400 });
+  }
+
+  // 1) Vocab cards on this level + their highest-rating review log.
+  const cards = await prisma.vocabCard.findMany({
+    where: { userId: user.id, cefrLevel: level },
+    select: {
+      id: true,
+      reviewLogs: {
+        select: { rating: true, wasShortcut: true },
+        orderBy: { reviewedAt: "desc" },
+      },
+    },
+  });
+
+  const totalCards = cards.length;
+  // A card counts as "known" if it has been reviewed at least once with rating >= 3
+  // (Good or Easy), OR was marked via the "I already know" shortcut.
+  const knownCards = cards.filter((c) =>
+    c.reviewLogs.some((r) => r.rating >= 3 || r.wasShortcut)
+  ).length;
+  const knownRatio = totalCards > 0 ? knownCards / totalCards : 0;
+
+  // 2) Has the user passed at least one cloze attempt on this level with >= 80%?
+  const clozeExercises = await prisma.exercise.findMany({
+    where: { userId: user.id, type: "cloze", cefrLevel: level },
+    select: {
+      attempts: { select: { result: true } },
+    },
+  });
+
+  let clozeAttempts = 0;
+  let clozeBestScore = 0;
+  for (const ex of clozeExercises) {
+    for (const a of ex.attempts) {
+      clozeAttempts += 1;
+      try {
+        const parsed = JSON.parse(a.result) as { score?: number };
+        if (typeof parsed.score === "number") {
+          clozeBestScore = Math.max(clozeBestScore, parsed.score);
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  const clozePassed = clozeBestScore >= CLOZE_PASS_SCORE;
+
+  // 3) Has the user already passed the level test for this level?
+  const achievement = await prisma.levelAchievement.findUnique({
+    where: { userId_cefrLevel: { userId: user.id, cefrLevel: level } },
+  });
+  const levelTestPassed = !!achievement;
+
+  // 4) Decide on a recommendation.
+  // We only nudge if the user has actually built up a non-trivial vocabulary
+  // and largely mastered it.
+  let recommendation: "doCloze" | "doTest" | "alreadyPassed" | null = null;
+  if (totalCards >= 5 && knownRatio >= KNOWN_THRESHOLD) {
+    if (levelTestPassed) recommendation = "alreadyPassed";
+    else if (clozePassed) recommendation = "doTest";
+    else recommendation = "doCloze";
+  }
+
+  return Response.json(
+    {
+      level,
+      totalCards,
+      knownCards,
+      knownRatio,
+      clozeAttempts,
+      clozeBestScore,
+      clozePassed,
+      levelTestPassed,
+      recommendation,
+    },
+    { headers: { "cache-control": "no-store" } }
+  );
+}

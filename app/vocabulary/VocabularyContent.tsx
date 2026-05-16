@@ -1,0 +1,287 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { BookOpen, Sparkles, Pencil, Trash2, Search, Library } from "lucide-react";
+import { CEFR_LEVELS, CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
+import { cn, formatRelative } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
+import { useToast } from "@/components/ui/toast";
+import { CardEditDialog } from "@/components/vocab/CardEditDialog";
+import { CambridgeQuickstart } from "@/components/vocab/CambridgeQuickstart";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { getFrequencyRank } from "@/lib/vocab-sets/frequency";
+
+export interface VocabCardView {
+  id: string;
+  word: string;
+  translation: string;
+  definition: string;
+  exampleSentence: string;
+  cefrLevel: string;
+  nextReviewAt: string;
+  imageUrl?: string | null;
+  tags?: string | null;
+}
+
+export function VocabularyContent({
+  cards: initialCards,
+  dueCount,
+  totalCount,
+}: {
+  cards: VocabCardView[];
+  dueCount: number;
+  /** Real card count in the DB. The `cards` list above is capped at 200 for rendering. */
+  totalCount?: number;
+}) {
+  const t = useT();
+  const { toast } = useToast();
+  const now = Date.now();
+
+  const [cards, setCards] = useState(initialCards);
+  const [query, setQuery] = useState("");
+  const [levelFilter, setLevelFilter] = useState<"all" | CefrLevel>("all");
+  const [editing, setEditing] = useState<VocabCardView | null>(null);
+  const [sortMode, setSortMode] = useState<"due" | "frequency" | "alphabet">("due");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const matched = cards.filter((c) => {
+      if (levelFilter !== "all" && c.cefrLevel !== levelFilter) return false;
+      if (!q) return true;
+      return (
+        c.word.toLowerCase().includes(q) ||
+        c.translation.toLowerCase().includes(q) ||
+        c.definition.toLowerCase().includes(q)
+      );
+    });
+    if (sortMode === "frequency") {
+      return matched.slice().sort((a, b) => {
+        const ra = getFrequencyRank(a.word);
+        const rb = getFrequencyRank(b.word);
+        if (ra === rb) return a.word.localeCompare(b.word);
+        return ra - rb;
+      });
+    }
+    if (sortMode === "alphabet") {
+      return matched.slice().sort((a, b) => a.word.localeCompare(b.word));
+    }
+    return matched; // "due" — already in nextReviewAt asc from server
+  }, [cards, query, levelFilter, sortMode]);
+
+  const handleEditSaved = (updated: VocabCardView) => {
+    setCards((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    setEditing(null);
+    toast({ variant: "success", title: t.vocabulary.editSaved });
+  };
+
+  const handleDelete = async (card: VocabCardView) => {
+    if (!confirm(t.vocabulary.deleteConfirm(card.word))) return;
+    const res = await fetch(`/api/vocab/${card.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      toast({ variant: "error", title: t.vocabulary.deleteFailed });
+      return;
+    }
+    setCards((prev) => prev.filter((c) => c.id !== card.id));
+    toast({ variant: "success", title: t.vocabulary.deleted });
+  };
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{t.vocabulary.title}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t.vocabulary.summary(totalCount ?? cards.length, dueCount)}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline">
+            <Link href="/vocabulary/sets">
+              <Library className="h-4 w-4" />
+              {t.vocabulary.browseSets}
+            </Link>
+          </Button>
+          <Button asChild disabled={dueCount === 0}>
+            <Link href="/vocabulary/review">
+              <Sparkles className="h-4 w-4" />
+              {t.vocabulary.reviewCta(dueCount)}
+            </Link>
+          </Button>
+        </div>
+      </header>
+
+      <CambridgeQuickstart existingCardCount={cards.length} />
+
+      {cards.length === 0 ? (
+        <EmptyState
+          icon={BookOpen}
+          title={t.vocabulary.emptyTitle}
+          description={t.vocabulary.emptyDesc}
+          primaryCta={{
+            label: t.vocabulary.browseSets,
+            href: "/vocabulary/sets",
+          }}
+          secondaryCta={{
+            label: t.vocabulary.startConversation,
+            href: "/conversation",
+          }}
+        />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t.vocabulary.searchPlaceholder}
+                className="pl-8"
+              />
+            </div>
+            <select
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as typeof sortMode)}
+              className="h-9 rounded-md border border-input bg-background px-2 text-xs font-medium"
+              aria-label={t.vocabulary.sortLabel}
+              title={t.vocabulary.sortLabel}
+            >
+              <option value="due">{t.vocabulary.sortByDue}</option>
+              <option value="frequency">{t.vocabulary.sortByFrequency}</option>
+              <option value="alphabet">{t.vocabulary.sortByAlphabet}</option>
+            </select>
+            <div className="flex flex-wrap gap-1">
+              <FilterChip
+                active={levelFilter === "all"}
+                onClick={() => setLevelFilter("all")}
+              >
+                {t.vocabulary.allLevels}
+              </FilterChip>
+              {CEFR_LEVELS.map((lvl) => (
+                <FilterChip
+                  key={lvl}
+                  active={levelFilter === lvl}
+                  onClick={() => setLevelFilter(lvl)}
+                >
+                  {lvl}
+                </FilterChip>
+              ))}
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <p className="rounded-md border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
+              {t.vocabulary.noMatch}
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((c) => {
+                const due = new Date(c.nextReviewAt).getTime() <= now;
+                return (
+                  <Card key={c.id} className="neon-card group overflow-hidden">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="text-lg">{c.word}</CardTitle>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "h-5 text-[10px]",
+                            CEFR_LEVEL_COLORS[c.cefrLevel as CefrLevel]
+                          )}
+                        >
+                          {c.cefrLevel}
+                        </Badge>
+                      </div>
+                      <CardDescription>{c.translation}</CardDescription>
+                    </CardHeader>
+                    {c.imageUrl && (
+                      <div className="px-6 pb-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={c.imageUrl}
+                          alt={c.word}
+                          className="h-32 w-full rounded-md object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
+                    <CardContent className="space-y-2 pb-4 text-sm">
+                      <p className="text-muted-foreground">{c.definition}</p>
+                      <p className="rounded-md bg-muted/40 px-3 py-2 text-xs italic">
+                        "{c.exampleSentence}"
+                      </p>
+                      <div className="flex items-center justify-between">
+                        <p
+                          className={cn(
+                            "text-xs",
+                            due ? "font-medium text-primary" : "text-muted-foreground"
+                          )}
+                        >
+                          {due
+                            ? t.vocabulary.dueNow
+                            : t.vocabulary.nextReview(formatRelative(c.nextReviewAt))}
+                        </p>
+                        <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                          <button
+                            onClick={() => setEditing(c)}
+                            className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                            aria-label={t.vocabulary.editAria}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(c)}
+                            className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            aria-label={t.vocabulary.deleteAria}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {editing && (
+        <CardEditDialog
+          card={editing}
+          onClose={() => setEditing(null)}
+          onSaved={handleEditSaved}
+        />
+      )}
+    </div>
+  );
+}
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors",
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-input bg-background text-muted-foreground hover:border-primary/40"
+      )}
+    >
+      {children}
+    </button>
+  );
+}

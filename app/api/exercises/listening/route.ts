@@ -1,0 +1,81 @@
+import { NextRequest } from "next/server";
+import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
+import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
+import { parseLooseJson } from "@/lib/ai/jsonParse";
+import {
+  buildListeningGeneratorPrompt,
+  type ListeningExerciseContent,
+} from "@/lib/ai/prompts/listeningPrompts";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+interface CreateBody {
+  level?: string;
+  topic?: string;
+}
+
+export async function POST(req: NextRequest) {
+  const user = await getOrCreateUser();
+  let body: CreateBody = {};
+  try {
+    body = (await req.json()) as CreateBody;
+  } catch {
+    /* empty body ok */
+  }
+  const level: CefrLevel = isCefrLevel(body.level)
+    ? body.level
+    : isCefrLevel(user.cefrLevel)
+      ? user.cefrLevel
+      : "A2";
+
+  const anthropic = getAnthropicClient();
+  let content: ListeningExerciseContent;
+  try {
+    const result = await anthropic.messages.create({
+      model: CLAUDE_FAST_MODEL,
+      max_tokens: 900,
+      messages: [
+        {
+          role: "user",
+          content: buildListeningGeneratorPrompt({ level, topic: body.topic }),
+        },
+      ],
+    });
+    const text = result.content
+      .filter((b) => b.type === "text")
+      .map((b) => (b as { text: string }).text)
+      .join("");
+    content = parseJson(text);
+  } catch (err) {
+    return Response.json(
+      { error: err instanceof Error ? err.message : "Generation failed" },
+      { status: 502 }
+    );
+  }
+
+  const exercise = await prisma.exercise.create({
+    data: {
+      userId: user.id,
+      type: "listening",
+      cefrLevel: level,
+      topic: body.topic ?? null,
+      content: JSON.stringify(content),
+    },
+  });
+
+  return Response.json({ exercise: { ...exercise, content } });
+}
+
+function parseJson(raw: string): ListeningExerciseContent {
+  const parsed = parseLooseJson<ListeningExerciseContent>(raw);
+  if (
+    !parsed ||
+    typeof parsed.passage !== "string" ||
+    !Array.isArray(parsed.questions)
+  ) {
+    throw new Error("Listening generator returned an unexpected shape");
+  }
+  return parsed as ListeningExerciseContent;
+}

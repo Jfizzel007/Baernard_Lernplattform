@@ -1,0 +1,191 @@
+// FluentPath – Prisma schema
+// SQLite for local dev. Switch the provider + DATABASE_URL when moving to Postgres in Phase 4.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Singleton "me" user for the local-first phase.
+model User {
+  id            String              @id @default(cuid())
+  name          String              @default("Me")
+  cefrLevel     String              @default("B1")
+  createdAt     DateTime            @default(now())
+  conversations Conversation[]
+  vocabCards    VocabCard[]
+  achievements  LevelAchievement[]
+  wordStatuses  WordStatus[]
+  savedTexts    SavedText[]
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String
+  cefrLevel String
+  topic     String?
+  title     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  Message[]
+
+  @@index([userId, createdAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  role           String       // "user" | "assistant" | "system"
+  content        String
+  // JSON-serialized array of {original, corrected, explanation}.
+  // Stored only on user messages when the assistant flagged mistakes.
+  corrections    String?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model VocabCard {
+  id              String       @id @default(cuid())
+  userId          String
+  word            String
+  translation     String
+  definition      String
+  exampleSentence String
+  cefrLevel       String
+  // Optional URL pointing to a generated image (DALL-E / Stable Diffusion).
+  imageUrl        String?
+  // JSON-serialized array of tag strings (e.g. ["travel", "work"]).
+  tags            String?
+  // FSRS state serialized as JSON (stability, difficulty, elapsed_days, etc.)
+  fsrsState       String
+  nextReviewAt    DateTime
+  createdAt       DateTime     @default(now())
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewLogs      ReviewLog[]
+
+  @@unique([userId, word])
+  @@index([userId, nextReviewAt])
+}
+
+model ReviewLog {
+  id         String    @id @default(cuid())
+  cardId     String
+  rating     Int       // 1=Again, 2=Hard, 3=Good, 4=Easy
+  // True if the user used the "I already know this" shortcut.
+  // FSRS still treats it as Easy, but stats / streak / daily goal filter these out
+  // because the user didn't actually have to learn anything.
+  wasShortcut Boolean  @default(false)
+  reviewedAt DateTime  @default(now())
+  card       VocabCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([cardId, reviewedAt])
+}
+
+model Exercise {
+  id        String             @id @default(cuid())
+  userId    String
+  type      String             // "cloze" (more types possible later)
+  cefrLevel String
+  topic     String?
+  // JSON payload — for cloze: { sentences: [{ text, blankAnswer, options? }], translation, hint? }
+  content   String
+  createdAt DateTime           @default(now())
+  attempts  ExerciseAttempt[]
+
+  @@index([userId, createdAt])
+}
+
+model ExerciseAttempt {
+  id            String    @id @default(cuid())
+  exerciseId    String
+  // JSON: { answers: ["...", "..."], score: 0..1, perBlank: [{ correct, feedback }] }
+  result        String
+  attemptedAt   DateTime  @default(now())
+  exercise      Exercise  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@index([exerciseId, attemptedAt])
+}
+
+model LevelTest {
+  id        String              @id @default(cuid())
+  userId    String
+  cefrLevel String
+  // JSON: { items: [{ kind, ... }] } — see lib/ai/prompts/levelTestGeneratorPrompt.ts
+  content   String
+  createdAt DateTime            @default(now())
+  attempts  LevelTestAttempt[]
+
+  @@index([userId, createdAt])
+}
+
+model LevelTestAttempt {
+  id          String     @id @default(cuid())
+  testId      String
+  // JSON: { answers, perItem, score, passed, summary }
+  result      String
+  score       Float
+  passed      Boolean
+  attemptedAt DateTime   @default(now())
+  test        LevelTest  @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@index([testId, attemptedAt])
+}
+
+model LevelAchievement {
+  id        String   @id @default(cuid())
+  userId    String
+  cefrLevel String
+  score     Float
+  passedAt  DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, cefrLevel])
+}
+
+// Per-word knowledge state for the LingQ-style reader. The reader colours
+// every word in an imported text by its status so the user can see at a
+// glance what they already know.
+model WordStatus {
+  id        String   @id @default(cuid())
+  userId    String
+  word      String   // lowercased lemma
+  status    String   // "unknown" | "learning" | "known" | "ignored"
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, word])
+  @@index([userId, status])
+}
+
+// Shared cache for IPA + native pronunciation audio URLs from dictionaryapi.dev.
+// Lookups are deterministic per (normalized) word, so the cache is global, not
+// per-user. A null `ipa` or `audioUrl` means the upstream had no answer; we
+// still store the row so we don't keep retrying.
+model PronunciationCache {
+  word        String   @id  // lowercased, punctuation-stripped
+  ipa         String?
+  audioUrl    String?
+  lookedUpAt  DateTime @default(now())
+}
+
+// User-imported texts (news, articles, song lyrics, anything in English).
+// The reader renders these with click-to-lookup word interaction.
+model SavedText {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  content   String   // raw text — paragraphs separated by \n\n
+  source    String?  // optional URL or attribution
+  cefrLevel String?  // optional difficulty hint
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}

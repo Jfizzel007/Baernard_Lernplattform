@@ -1,0 +1,75 @@
+import { NextRequest } from "next/server";
+import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { isCefrLevel } from "@/lib/cefr";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+interface RouteContext {
+  params: Promise<{ id: string }>;
+}
+
+interface PatchBody {
+  word?: string;
+  translation?: string;
+  definition?: string;
+  exampleSentence?: string;
+  cefrLevel?: string;
+  imageUrl?: string | null;
+  tags?: string[] | null;
+}
+
+export async function PATCH(req: NextRequest, ctx: RouteContext) {
+  const { id } = await ctx.params;
+  const user = await getOrCreateUser();
+  let body: PatchBody;
+  try {
+    body = (await req.json()) as PatchBody;
+  } catch {
+    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const existing = await prisma.vocabCard.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!existing) return Response.json({ error: "Card not found" }, { status: 404 });
+
+  // Only allow updating safe fields. FSRS state and review history stay untouched.
+  const data: Record<string, unknown> = {};
+  if (typeof body.word === "string" && body.word.trim()) data.word = body.word.trim().toLowerCase();
+  if (typeof body.translation === "string") data.translation = body.translation;
+  if (typeof body.definition === "string") data.definition = body.definition;
+  if (typeof body.exampleSentence === "string") data.exampleSentence = body.exampleSentence;
+  if (body.cefrLevel && isCefrLevel(body.cefrLevel)) data.cefrLevel = body.cefrLevel;
+  if (body.imageUrl !== undefined) data.imageUrl = body.imageUrl;
+  if (body.tags !== undefined) data.tags = body.tags ? JSON.stringify(body.tags) : null;
+
+  if (Object.keys(data).length === 0) {
+    return Response.json({ error: "No editable fields provided" }, { status: 400 });
+  }
+
+  try {
+    const card = await prisma.vocabCard.update({
+      where: { id: existing.id },
+      data,
+    });
+    return Response.json({ card });
+  } catch (err) {
+    return Response.json(
+      { error: err instanceof Error ? err.message : "Update failed" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(_req: NextRequest, ctx: RouteContext) {
+  const { id } = await ctx.params;
+  const user = await getOrCreateUser();
+  const result = await prisma.vocabCard.deleteMany({
+    where: { id, userId: user.id },
+  });
+  if (result.count === 0) {
+    return Response.json({ error: "Card not found" }, { status: 404 });
+  }
+  return Response.json({ ok: true });
+}
