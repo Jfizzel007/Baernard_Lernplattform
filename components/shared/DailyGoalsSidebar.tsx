@@ -82,7 +82,12 @@ export function DailyGoalsSidebar() {
       .then((d) => {
         const today = (d.days as Array<{ reviews: number }> | undefined)?.[0];
         if (typeof today?.reviews === "number") {
-          setGoalProgress("vocab", today.reviews);
+          // Take the higher of server and local counter. Reviews tracked
+          // client-side during the session should never disappear on refresh
+          // if the server stat is briefly out of sync (cold start, timezone
+          // edge cases at local midnight, etc.).
+          const local = useUserStore.getState().goalProgress.vocab ?? 0;
+          setGoalProgress("vocab", Math.max(local, today.reviews));
         }
       })
       .catch(() => {
