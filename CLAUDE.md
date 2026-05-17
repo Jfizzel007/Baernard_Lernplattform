@@ -1,7 +1,7 @@
-# FluentPath – Project Memory
+# Bärnard – Project Memory
 
 ## What this is
-FluentPath is a personal English learning web app for one user (the developer/owner), covering CEFR levels A1 to C2. It blends:
+Bärnard (formerly FluentPath; package name and domain `baernard`) is a personal English learning web app for one user (the developer/owner), covering CEFR levels A1 to C2. It blends:
 - AI-powered conversation practice (Claude API)
 - Spaced-repetition vocabulary training
 - Audio practice (Whisper STT + TTS)

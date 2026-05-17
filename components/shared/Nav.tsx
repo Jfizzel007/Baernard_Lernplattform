@@ -28,7 +28,7 @@ export function Nav() {
           className="flex items-center gap-2 text-base font-semibold tracking-tight"
         >
           <Sparkles className="h-5 w-5 text-primary" />
-          <span className="brand-gradient">FluentPath</span>
+          <span className="brand-gradient">Bärnard</span>
         </Link>
         <nav className="flex items-center gap-1 text-sm">
           {links.map((l) => {

@@ -1,4 +1,4 @@
-# FluentPath – Project Plan
+# Bärnard – Project Plan
 
 This is the master plan. Work phase-by-phase. Within a phase, work top-to-bottom. Tick `[ ]` → `[x]` as you finish each task. Don't skip ahead — each phase builds on the previous one.
 

@@ -52,7 +52,7 @@ const en: Dictionary = {
     ariaChange: "Change language",
   },
   home: {
-    badge: "FluentPath",
+    badge: "Bärnard",
     headlineLead: "Learn English at",
     headlineHighlight: "your level.",
     headlineTrail: "Every single day.",
@@ -922,7 +922,7 @@ const en: Dictionary = {
     },
   },
   onboarding: {
-    welcomeTitle: "Welcome to FluentPath!",
+    welcomeTitle: "Welcome to Bärnard!",
     welcomeDesc: "Get set up in a few quick steps.",
     levelTitle: "Pick your CEFR level",
     levelDesc: "Change it any time from the top-right.",

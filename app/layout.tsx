@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Nav } from "@/components/shared/Nav";
 import { ToastProvider } from "@/components/ui/toast";
-import { OnboardingLazy } from "@/components/shared/OnboardingLazy";
-import { DailyGoalsSidebar } from "@/components/shared/DailyGoalsSidebar";
+import { AppChrome } from "@/components/shared/AppChrome";
 
 export const metadata: Metadata = {
-  title: "FluentPath — English at your level",
+  title: "Bärnard — English at your level",
   description:
     "A personal English learning app: AI conversation, spaced-repetition vocab, and audio practice across CEFR A1–C2.",
 };
@@ -50,14 +48,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-background font-sans">
         <ToastProvider>
-          <Nav />
-          <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-            <aside className="hidden lg:block">
-              <DailyGoalsSidebar />
-            </aside>
-            <main className="min-w-0">{children}</main>
-          </div>
-          <OnboardingLazy />
+          <AppChrome>{children}</AppChrome>
         </ToastProvider>
       </body>
     </html>

@@ -91,7 +91,7 @@ export function Onboarding() {
         <CardHeader>
           <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-primary">
             <Sparkles className="h-3.5 w-3.5" />
-            FluentPath · {stepIdx + 1}/{STEPS.length}
+            Bärnard · {stepIdx + 1}/{STEPS.length}
           </div>
 
           {step === "welcome" && (

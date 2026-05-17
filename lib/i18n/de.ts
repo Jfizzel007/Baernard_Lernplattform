@@ -51,7 +51,7 @@ const de = {
     ariaChange: "Sprache wechseln",
   },
   home: {
-    badge: "FluentPath",
+    badge: "Bärnard",
     headlineLead: "Englisch lernen auf",
     headlineHighlight: "deinem Niveau.",
     headlineTrail: "Jeden einzelnen Tag.",
@@ -920,7 +920,7 @@ const de = {
     },
   },
   onboarding: {
-    welcomeTitle: "Willkommen bei FluentPath!",
+    welcomeTitle: "Willkommen bei Bärnard!",
     welcomeDesc: "In wenigen Schritten startklar.",
     levelTitle: "Wähl dein CEFR-Niveau",
     levelDesc: "Du kannst es jederzeit oben rechts wieder ändern.",

@@ -111,7 +111,7 @@ export default function SettingsPage() {
       const a = document.createElement("a");
       a.href = url;
       const stamp = new Date().toISOString().slice(0, 10);
-      a.download = `fluentpath-backup-${stamp}.json`;
+      a.download = `baernard-backup-${stamp}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
