@@ -11,7 +11,7 @@ import { useUserStore } from "@/lib/store";
 import { AudioControls } from "@/components/shared/AudioControls";
 import { useToast } from "@/components/ui/toast";
 import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
-import { cn } from "@/lib/utils";
+import { cn, shuffle } from "@/lib/utils";
 
 interface VocabCard {
   id: string;
@@ -66,7 +66,7 @@ export function AudioDrillPlayer({ level, onBack }: Props) {
         // Prefer this level's cards; fall back to any.
         const matching = all.filter((c) => c.cefrLevel === level);
         const pool = matching.length >= BATCH_SIZE ? matching : all;
-        const shuffled = pool.slice().sort(() => Math.random() - 0.5).slice(0, BATCH_SIZE);
+        const shuffled = shuffle(pool).slice(0, BATCH_SIZE);
         setCards(shuffled);
       })
       .catch(() => setCards([]));
@@ -173,7 +173,7 @@ export function AudioDrillPlayer({ level, onBack }: Props) {
                 setRevealed(false);
                 setTyped("");
                 setResults([]);
-                setCards((prev) => (prev ? prev.slice().sort(() => Math.random() - 0.5) : prev));
+                setCards((prev) => (prev ? shuffle(prev) : prev));
               }}
             >
               <Sparkles className="h-4 w-4" />

@@ -170,6 +170,16 @@ const en: Dictionary = {
     retry: "Try again",
     home: "Home",
   },
+  auth: {
+    headline: "Sign in with your email — we'll send you a login link.",
+    emailLabel: "Email",
+    emailPlaceholder: "you@example.com",
+    submit: "Send login link",
+    sendFailed: "Failed to send",
+    linkInvalid: "The link expired or is invalid. Request a new one.",
+    sentTo: (email: string) => `Link sent to ${email}`,
+    sentBody: "Check your inbox (and spam folder), then click the link. You'll be redirected back here automatically.",
+  },
   saveWord: {
     title: "Save word",
     from: "From:",

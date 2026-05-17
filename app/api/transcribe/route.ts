@@ -1,5 +1,7 @@
 import { NextRequest } from "next/server";
 import { getOpenAIClient, WHISPER_MODEL } from "@/lib/ai/openai";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
+import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,6 +9,11 @@ export const dynamic = "force-dynamic";
 const MAX_BYTES = 25 * 1024 * 1024; // OpenAI's hard limit on Whisper
 
 export async function POST(req: NextRequest) {
+  const user = await requireUser();
+  if (!user) return unauthorized();
+  const limited = rateLimit(user.id);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
+
   let formData: FormData;
   try {
     formData = await req.formData();
@@ -20,6 +27,11 @@ export async function POST(req: NextRequest) {
   }
   if (file.size > MAX_BYTES) {
     return Response.json({ error: "Audio file is too large (max 25 MB)" }, { status: 413 });
+  }
+  // MIME guard before paying for a Whisper call. Whisper would reject a
+  // wrong-type file anyway, but the round-trip still costs us a request slot.
+  if (file.type && !file.type.startsWith("audio/")) {
+    return Response.json({ error: "File must be audio/*" }, { status: 415 });
   }
 
   try {

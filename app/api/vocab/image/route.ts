@@ -1,5 +1,7 @@
 import { NextRequest } from "next/server";
 import { getOpenAIClient } from "@/lib/ai/openai";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
+import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +16,10 @@ const STYLE_HINT =
   "Clean, friendly digital illustration with a single clear focal point. Plain background. No text, no letters, no labels.";
 
 export async function POST(req: NextRequest) {
+  const user = await requireUser();
+  if (!user) return unauthorized();
+  const limited = rateLimit(user.id);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
   let body: CreateBody;
   try {
     body = (await req.json()) as CreateBody;

@@ -26,7 +26,7 @@ import {
   type Collocation,
 } from "@/lib/grammar/collocations";
 import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
-import { cn } from "@/lib/utils";
+import { cn, shuffle } from "@/lib/utils";
 
 interface Props {
   level: CefrLevel;
@@ -123,7 +123,7 @@ export function MixedDrillPlayer({ level, onBack }: Props) {
       const targetReverse = ROUND_SIZE - targetVerb - targetColl - targetVocab;
 
       const pickN = <T,>(arr: readonly T[], n: number): T[] =>
-        arr.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(n, arr.length));
+        shuffle(arr).slice(0, Math.min(n, arr.length));
 
       for (const v of pickN(verbs, targetVerb)) pool.push({ kind: "verb", verb: v });
       for (const c of pickN(collocations, targetColl)) {
@@ -136,7 +136,7 @@ export function MixedDrillPlayer({ level, onBack }: Props) {
         pool.push({ kind: "vocabReverse", card });
 
       // Shuffle the final mix.
-      return pool.sort(() => Math.random() - 0.5);
+      return shuffle(pool);
     },
     [verbs, collocations, vocabCards]
   );

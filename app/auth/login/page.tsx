@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/lib/i18n";
 
 function LoginInner() {
+  const t = useT();
   const params = useSearchParams();
   const initialError = params.get("error");
   const next = params.get("next") ?? "/";
@@ -17,7 +19,7 @@ function LoginInner() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(
-    initialError === "link_invalid" ? "Der Link ist abgelaufen oder ungültig. Fordere einen neuen an." : null
+    initialError === "link_invalid" ? t.auth.linkInvalid : null
   );
 
   const send = async (e: React.FormEvent) => {
@@ -36,7 +38,7 @@ function LoginInner() {
       if (err) throw err;
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Senden fehlgeschlagen");
+      setError(err instanceof Error ? err.message : t.auth.sendFailed);
     } finally {
       setSending(false);
     }
@@ -52,31 +54,24 @@ function LoginInner() {
           <h1 className="mt-3 text-xl font-semibold tracking-tight">
             <span className="brand-gradient">Bärnard</span>
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Melde dich mit deiner E-Mail an — wir schicken dir einen Login-Link.
-          </p>
+          <p className="text-sm text-muted-foreground">{t.auth.headline}</p>
         </CardHeader>
         <CardContent>
           {sent ? (
             <div className="flex flex-col items-center gap-3 rounded-md border border-emerald-500/40 bg-emerald-500/5 p-4 text-center">
               <Check className="h-6 w-6 text-emerald-500" />
-              <p className="text-sm font-medium">
-                Link gesendet an <span className="font-mono">{email}</span>
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Schau in dein Postfach (auch Spam) und klick den Link. Du wirst
-                automatisch hier zurückgeleitet.
-              </p>
+              <p className="text-sm font-medium">{t.auth.sentTo(email)}</p>
+              <p className="text-xs text-muted-foreground">{t.auth.sentBody}</p>
             </div>
           ) : (
             <form onSubmit={send} className="flex flex-col gap-3">
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">E-Mail</span>
+                <span className="text-xs font-medium text-muted-foreground">{t.auth.emailLabel}</span>
                 <Input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="du@beispiel.de"
+                  placeholder={t.auth.emailPlaceholder}
                   autoFocus
                   required
                   disabled={sending}
@@ -88,7 +83,7 @@ function LoginInner() {
                 ) : (
                   <Mail className="h-4 w-4" />
                 )}
-                Login-Link senden
+                {t.auth.submit}
               </Button>
               {error && (
                 <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2.5 text-xs text-destructive">

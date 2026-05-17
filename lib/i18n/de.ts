@@ -167,6 +167,16 @@ const de = {
     retry: "Erneut versuchen",
     home: "Startseite",
   },
+  auth: {
+    headline: "Melde dich mit deiner E-Mail an — wir schicken dir einen Login-Link.",
+    emailLabel: "E-Mail",
+    emailPlaceholder: "du@beispiel.de",
+    submit: "Login-Link senden",
+    sendFailed: "Senden fehlgeschlagen",
+    linkInvalid: "Der Link ist abgelaufen oder ungültig. Fordere einen neuen an.",
+    sentTo: (email: string) => `Link gesendet an ${email}`,
+    sentBody: "Schau in dein Postfach (auch Spam) und klick den Link. Du wirst automatisch hier zurückgeleitet.",
+  },
   saveWord: {
     title: "Wort speichern",
     from: "Aus:",

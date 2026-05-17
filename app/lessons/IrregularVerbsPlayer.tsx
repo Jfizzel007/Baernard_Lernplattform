@@ -14,7 +14,7 @@ import {
   type IrregularVerb,
 } from "@/lib/grammar/irregularVerbs";
 import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
-import { cn } from "@/lib/utils";
+import { cn, shuffle } from "@/lib/utils";
 
 interface Props {
   level: CefrLevel;
@@ -213,12 +213,7 @@ function DrillSession({ verbs }: { verbs: IrregularVerb[] }) {
   // Initial batch.
   useEffect(() => {
     if (batch.length === 0 && verbs.length > 0) {
-      setBatch(
-        verbs
-          .slice()
-          .sort(() => Math.random() - 0.5)
-          .slice(0, BATCH_SIZE)
-      );
+      setBatch(shuffle(verbs).slice(0, BATCH_SIZE));
     }
   }, [verbs, batch.length]);
 
@@ -243,12 +238,7 @@ function DrillSession({ verbs }: { verbs: IrregularVerb[] }) {
           </div>
           <Button
             onClick={() => {
-              setBatch(
-                verbs
-                  .slice()
-                  .sort(() => Math.random() - 0.5)
-                  .slice(0, BATCH_SIZE)
-              );
+              setBatch(shuffle(verbs).slice(0, BATCH_SIZE));
               setIndex(0);
               setV2("");
               setV3("");

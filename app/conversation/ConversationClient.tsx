@@ -95,13 +95,18 @@ export default function ConversationClient() {
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Load conversation when active id changes
+  // Load conversation when active id changes. A `cancelled` flag prevents the
+  // in-flight response of a previous conversation from clobbering the state of
+  // the one the user just switched to (or from briefly clearing loading state
+  // for a conversation that's no longer active).
   useEffect(() => {
     if (!activeId) return;
+    let cancelled = false;
     setLoadingDetail(true);
     fetch(`/api/conversations/${activeId}`)
       .then((r) => r.json())
       .then((d: { conversation: ConversationDetail }) => {
+        if (cancelled) return;
         const conv = d.conversation;
         setTopic(conv.topic);
         setPickerOpen(false);
@@ -114,8 +119,15 @@ export default function ConversationClient() {
           }))
         );
       })
-      .catch(() => setError(t.conversation.loadFailed))
-      .finally(() => setLoadingDetail(false));
+      .catch(() => {
+        if (!cancelled) setError(t.conversation.loadFailed);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDetail(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [activeId]);
 
   const handleStartTopic = (t: string | null) => {
@@ -276,7 +288,18 @@ export default function ConversationClient() {
         if (!res.ok) throw new Error("TTS failed");
         const blob = await res.blob();
         url = URL.createObjectURL(blob);
-        ttsCacheRef.current.set(cacheKey, url);
+        const cache = ttsCacheRef.current;
+        cache.set(cacheKey, url);
+        // LRU-cap at 30 entries. Map preserves insertion order, so the oldest
+        // is at the front. Revoke it before dropping to free the blob.
+        if (cache.size > 30) {
+          const oldestKey = cache.keys().next().value;
+          if (oldestKey) {
+            const oldestUrl = cache.get(oldestKey);
+            if (oldestUrl) URL.revokeObjectURL(oldestUrl);
+            cache.delete(oldestKey);
+          }
+        }
       }
       const audio = new Audio(url);
       void audio.play();

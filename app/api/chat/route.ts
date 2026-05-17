@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
+import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
+import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { getAnthropicClient, CLAUDE_MODEL } from "@/lib/ai/anthropic";
 import { buildSystemPrompt } from "@/lib/ai/prompts/conversationSystemPrompt";
 import {
@@ -46,6 +48,8 @@ export async function POST(req: NextRequest) {
 
   const user = await requireUser();
   if (!user) return unauthorized();
+  const limited = rateLimit(user.id);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
 
   let conversation;
   if (body.conversationId) {
@@ -73,13 +77,11 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const userMessage = await prisma.message.create({
-    data: {
-      conversationId: conversation.id,
-      role: "user",
-      content: body.message,
-    },
-  });
+  // Reserve an id for the user turn but DON'T persist it yet — only commit
+  // after the stream finishes successfully, so a Lambda crash or Anthropic
+  // failure leaves no orphan user message that would confuse the next turn's
+  // history and the streak/stats pipeline.
+  const userMessageId = randomUUID();
 
   const history = conversation.messages.map((m) => ({
     role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
@@ -114,7 +116,7 @@ export async function POST(req: NextRequest) {
 
       send("meta", {
         conversationId: conversation.id,
-        userMessageId: userMessage.id,
+        userMessageId,
       });
 
       try {
@@ -163,7 +165,21 @@ export async function POST(req: NextRequest) {
 
         const parsed = parseAssistantOutput(fullText);
 
+        // Persist user turn + assistant turn + conversation bump in one atomic
+        // write. If anything in the stream blew up, we'd have already entered
+        // the catch block and nothing in here would run — the DB stays clean.
         await prisma.$transaction([
+          prisma.message.create({
+            data: {
+              id: userMessageId,
+              conversationId: conversation.id,
+              role: "user",
+              content: body.message,
+              corrections: parsed.corrections
+                ? JSON.stringify(parsed.corrections)
+                : null,
+            },
+          }),
           prisma.message.create({
             data: {
               conversationId: conversation.id,
@@ -171,14 +187,6 @@ export async function POST(req: NextRequest) {
               content: parsed.reply,
             },
           }),
-          ...(parsed.corrections
-            ? [
-                prisma.message.update({
-                  where: { id: userMessage.id },
-                  data: { corrections: JSON.stringify(parsed.corrections) },
-                }),
-              ]
-            : []),
           prisma.conversation.update({
             where: { id: conversation.id },
             data: { updatedAt: new Date() },
@@ -194,15 +202,8 @@ export async function POST(req: NextRequest) {
         const message =
           err instanceof Error ? err.message : "Unknown error from the language model.";
         send("error", { message });
-        // Roll back the user message we optimistically wrote at the start.
-        // Without this it would sit orphaned in the DB, get loaded into the
-        // next turn's history, and confuse the model (and the streak/stats
-        // pipeline that joins on user messages).
-        try {
-          await prisma.message.delete({ where: { id: userMessage.id } });
-        } catch {
-          /* best-effort; ignore if it's already gone */
-        }
+        // No DB rollback needed — the user turn isn't persisted until the
+        // final transaction at the end of a successful stream.
       } finally {
         controller.close();
       }

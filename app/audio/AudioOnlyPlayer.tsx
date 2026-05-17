@@ -19,7 +19,7 @@ import { useUserStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toast";
 import { AudioControls } from "@/components/shared/AudioControls";
 import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
-import { cn } from "@/lib/utils";
+import { cn, shuffle } from "@/lib/utils";
 
 interface CardData {
   id: string;
@@ -120,7 +120,7 @@ export function AudioOnlyPlayer() {
         if (source === "shuffled") {
           const matching = list.filter((c) => c.cefrLevel === cefrLevel);
           const pool = matching.length >= 20 ? matching : list;
-          list = pool.slice().sort(() => Math.random() - 0.5).slice(0, 50);
+          list = shuffle(pool).slice(0, 50);
         }
         setCards(list);
       })

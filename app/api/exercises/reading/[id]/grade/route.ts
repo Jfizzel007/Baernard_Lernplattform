@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
+import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
@@ -25,6 +26,8 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
   const { id } = await ctx.params;
   const user = await requireUser();
   if (!user) return unauthorized();
+  const limited = rateLimit(user.id);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
   let body: GradeBody;
   try {
     body = (await req.json()) as GradeBody;

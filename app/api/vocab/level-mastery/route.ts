@@ -31,49 +31,51 @@ export async function GET(req: NextRequest) {
     return Response.json({ error: "Invalid level" }, { status: 400 });
   }
 
-  // 1) Vocab cards on this level + their highest-rating review log.
-  const cards = await prisma.vocabCard.findMany({
+  // 1) Vocab card IDs on this level — count + ids only, no review payload.
+  const levelCards = await prisma.vocabCard.findMany({
     where: { userId: user.id, cefrLevel: level },
-    select: {
-      id: true,
-      reviewLogs: {
-        select: { rating: true, wasShortcut: true },
-        orderBy: { reviewedAt: "desc" },
-      },
-    },
+    select: { id: true },
   });
+  const totalCards = levelCards.length;
 
-  const totalCards = cards.length;
-  // A card counts as "known" if it has been reviewed at least once with rating >= 3
-  // (Good or Easy), OR was marked via the "I already know" shortcut.
-  const knownCards = cards.filter((c) =>
-    c.reviewLogs.some((r) => r.rating >= 3 || r.wasShortcut)
-  ).length;
+  // 2) Which of those cards have at least one "known" review? Use groupBy so
+  // we never load review-log payloads — Postgres just counts on its side.
+  // A card counts as "known" when rating >= 3 (Good/Easy) OR wasShortcut.
+  const knownCards = totalCards
+    ? (
+        await prisma.reviewLog.groupBy({
+          by: ["cardId"],
+          where: {
+            cardId: { in: levelCards.map((c) => c.id) },
+            OR: [{ rating: { gte: 3 } }, { wasShortcut: true }],
+          },
+        })
+      ).length
+    : 0;
   const knownRatio = totalCards > 0 ? knownCards / totalCards : 0;
 
-  // 2) Has the user passed at least one cloze attempt on this level with >= 80%?
-  const clozeExercises = await prisma.exercise.findMany({
-    where: { userId: user.id, type: "cloze", cefrLevel: level },
-    select: {
-      attempts: { select: { result: true } },
+  // 3) Has the user passed at least one cloze attempt on this level with >= 80%?
+  //    Hit ExerciseAttempt directly; skipping the parent Exercise wrapper avoids
+  //    pulling Exercise rows we don't need.
+  const attempts = await prisma.exerciseAttempt.findMany({
+    where: {
+      exercise: { userId: user.id, type: "cloze", cefrLevel: level },
     },
+    select: { result: true },
   });
 
-  let clozeAttempts = 0;
   let clozeBestScore = 0;
-  for (const ex of clozeExercises) {
-    for (const a of ex.attempts) {
-      clozeAttempts += 1;
-      try {
-        const parsed = JSON.parse(a.result) as { score?: number };
-        if (typeof parsed.score === "number") {
-          clozeBestScore = Math.max(clozeBestScore, parsed.score);
-        }
-      } catch {
-        /* ignore */
+  for (const a of attempts) {
+    try {
+      const parsed = JSON.parse(a.result) as { score?: number };
+      if (typeof parsed.score === "number") {
+        clozeBestScore = Math.max(clozeBestScore, parsed.score);
       }
+    } catch {
+      /* ignore — malformed result, doesn't count */
     }
   }
+  const clozeAttempts = attempts.length;
   const clozePassed = clozeBestScore >= CLOZE_PASS_SCORE;
 
   // 3) Has the user already passed the level test for this level?

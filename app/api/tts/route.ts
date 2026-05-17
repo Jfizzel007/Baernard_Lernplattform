@@ -1,5 +1,7 @@
 import { NextRequest } from "next/server";
 import { getOpenAIClient, TTS_MODEL, TTS_VOICE } from "@/lib/ai/openai";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
+import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,6 +34,11 @@ function applyAccent(text: string, accent?: "uk" | "us"): string {
 }
 
 export async function POST(req: NextRequest) {
+  const user = await requireUser();
+  if (!user) return unauthorized();
+  const limited = rateLimit(user.id);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
+
   let body: TTSBody;
   try {
     body = (await req.json()) as TTSBody;

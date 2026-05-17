@@ -21,7 +21,7 @@ import {
   type Collocation,
 } from "@/lib/grammar/collocations";
 import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
-import { cn } from "@/lib/utils";
+import { cn, shuffle } from "@/lib/utils";
 
 interface Props {
   level: CefrLevel;
@@ -167,7 +167,7 @@ function DrillSession({ items }: { items: Collocation[] }) {
   useEffect(() => {
     if (batch.length === 0 && items.length > 0) {
       setBatch(
-        items.slice().sort(() => Math.random() - 0.5).slice(0, BATCH_SIZE)
+        shuffle(items).slice(0, BATCH_SIZE)
       );
     }
   }, [items, batch.length]);
@@ -193,7 +193,7 @@ function DrillSession({ items }: { items: Collocation[] }) {
           <Button
             onClick={() => {
               setBatch(
-                items.slice().sort(() => Math.random() - 0.5).slice(0, BATCH_SIZE)
+                shuffle(items).slice(0, BATCH_SIZE)
               );
               setIndex(0);
               setTyped("");
