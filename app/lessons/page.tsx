@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { useUserStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 import { LessonsOverview } from "./LessonsOverview";
@@ -39,6 +40,20 @@ export type LessonView =
   | { kind: "wordOrder" };
 
 export default function LessonsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="grid min-h-[40vh] place-items-center text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin" />
+        </div>
+      }
+    >
+      <LessonsPageInner />
+    </Suspense>
+  );
+}
+
+function LessonsPageInner() {
   const t = useT();
   const language = useUserStore((s) => s.language);
   const cefrLevel = useUserStore((s) => s.cefrLevel);
