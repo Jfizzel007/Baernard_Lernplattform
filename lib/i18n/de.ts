@@ -986,6 +986,33 @@ const de = {
     dbNotInitialized:
       "Datenbank ist noch nicht initialisiert. Führe `npm run db:migrate -- --name init` aus und lade neu.",
   },
+  a11y: {
+    prevCard: "Vorherige Karte",
+    nextCard: "Nächste Karte",
+    voiceJournalStart: "Aufnahme starten",
+    voiceJournalStop: "Aufnahme stoppen",
+    chatMessage: "Chat-Nachricht",
+    searchTopics: "Themen durchsuchen",
+    searchVerbs: "Verben durchsuchen",
+    searchCollocations: "Kollokationen durchsuchen",
+    searchVocab: "Vokabeln durchsuchen",
+    openTopic: "Thema öffnen",
+    topicField: "Thema",
+    answerField: "Antwort",
+    titleField: "Titel",
+    textContentField: "Textinhalt",
+    sourceField: "Quelle",
+    yourAnswerField: "Deine Antwort",
+    yourWritingField: "Dein Text",
+    dictationField: "Diktat-Texteingabe",
+    translationField: "Deine Übersetzung",
+    pastSimpleField: "Past simple (V2)",
+    pastParticipleField: "Past participle (V3)",
+    typedWordField: "Wort eingeben",
+    germanTranslationField: "Deutsche Übersetzung",
+    englishTranslationField: "Englische Übersetzung",
+    reverseTranslationField: "Englische Übersetzung der Karte",
+  },
 };
 
 export type Dictionary = typeof de;

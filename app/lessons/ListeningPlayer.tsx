@@ -176,6 +176,7 @@ export function ListeningPlayer({ level, onBack }: Props) {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder={t.lessons.listening.topicPlaceholder}
+                aria-label={t.a11y.topicField}
               />
             </div>
             <Button onClick={generate} disabled={generating} className="w-full">
@@ -285,6 +286,7 @@ export function ListeningPlayer({ level, onBack }: Props) {
                             })
                           }
                           placeholder={t.lessons.listening.answerPlaceholder}
+                          aria-label={`${t.a11y.yourAnswerField} ${i + 1}`}
                           disabled={grading || !!grade}
                           className={cn(
                             result &&
@@ -417,6 +419,7 @@ function DictationPanel({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={t.lessons.listening.dictationPlaceholder}
+          aria-label={t.a11y.dictationField}
           rows={6}
           className="font-mono text-sm"
           disabled={checked}

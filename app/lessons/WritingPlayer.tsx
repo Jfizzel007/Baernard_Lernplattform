@@ -152,6 +152,7 @@ export function WritingPlayer({ level, onBack }: Props) {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder={t.lessons.writing.topicPlaceholder}
+                aria-label={t.a11y.topicField}
               />
             </div>
             <Button onClick={generate} disabled={generating} className="w-full">
@@ -205,6 +206,7 @@ export function WritingPlayer({ level, onBack }: Props) {
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder={t.lessons.writing.placeholder}
+                  aria-label={t.a11y.yourWritingField}
                   rows={10}
                   className="resize-y"
                   disabled={grading}

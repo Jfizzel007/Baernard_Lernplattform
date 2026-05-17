@@ -117,6 +117,7 @@ function StudyTable({
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder={t.lessons.irregularVerbs.searchPlaceholder}
+          aria-label={t.a11y.searchVerbs}
           className="flex-1 min-w-[200px]"
         />
         <Button
@@ -319,6 +320,7 @@ function DrillSession({ verbs }: { verbs: IrregularVerb[] }) {
                 }
               }}
               disabled={revealed}
+              aria-label={t.a11y.pastSimpleField}
               className={cn(
                 revealed && (v2OK ? "border-emerald-500/60" : "border-rose-500/60")
               )}
@@ -349,6 +351,7 @@ function DrillSession({ verbs }: { verbs: IrregularVerb[] }) {
                 }
               }}
               disabled={revealed}
+              aria-label={t.a11y.pastParticipleField}
               className={cn(
                 revealed && (v3OK ? "border-emerald-500/60" : "border-rose-500/60")
               )}

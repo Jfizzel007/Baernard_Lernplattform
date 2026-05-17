@@ -988,6 +988,33 @@ const en: Dictionary = {
     dbNotInitialized:
       "Database not initialized yet. Run `npm run db:migrate -- --name init` then reload.",
   },
+  a11y: {
+    prevCard: "Previous card",
+    nextCard: "Next card",
+    voiceJournalStart: "Start recording",
+    voiceJournalStop: "Stop recording",
+    chatMessage: "Chat message",
+    searchTopics: "Search topics",
+    searchVerbs: "Search verbs",
+    searchCollocations: "Search collocations",
+    searchVocab: "Search vocabulary",
+    openTopic: "Open topic",
+    topicField: "Topic",
+    answerField: "Answer",
+    titleField: "Title",
+    textContentField: "Text content",
+    sourceField: "Source",
+    yourAnswerField: "Your answer",
+    yourWritingField: "Your writing",
+    dictationField: "Dictation input",
+    translationField: "Your translation",
+    pastSimpleField: "Past simple (V2)",
+    pastParticipleField: "Past participle (V3)",
+    typedWordField: "Type the word",
+    germanTranslationField: "German translation",
+    englishTranslationField: "English translation",
+    reverseTranslationField: "English translation of the card",
+  },
 };
 
 export default en;

@@ -116,6 +116,7 @@ function StudyTable({
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         placeholder={t.lessons.collocations.searchPlaceholder}
+        aria-label={t.a11y.searchCollocations}
       />
       {filtered.length === 0 ? (
         <p className="rounded-md border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
@@ -260,6 +261,7 @@ function DrillSession({ items }: { items: Collocation[] }) {
             }
           }}
           disabled={revealed}
+          aria-label={t.a11y.answerField}
           className={cn(
             "text-center text-lg",
             revealed && (ok ? "border-emerald-500/60" : "border-rose-500/60")

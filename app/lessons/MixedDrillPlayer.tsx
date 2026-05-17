@@ -329,6 +329,7 @@ function DrillCard({
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               disabled={revealed}
+              aria-label={t.a11y.pastSimpleField}
               autoComplete="off"
               spellCheck={false}
               className={cn(
@@ -349,6 +350,7 @@ function DrillCard({
               value={typed2}
               onChange={(e) => setTyped2(e.target.value)}
               disabled={revealed}
+              aria-label={t.a11y.pastParticipleField}
               autoComplete="off"
               spellCheck={false}
               onKeyDown={(e) => {
@@ -400,6 +402,7 @@ function DrillCard({
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           disabled={revealed}
+          aria-label={t.a11y.answerField}
           autoComplete="off"
           spellCheck={false}
           onKeyDown={(e) => {
@@ -469,6 +472,7 @@ function DrillCard({
           onChange={(e) => setTyped(e.target.value)}
           disabled={revealed}
           placeholder={language === "de" ? "Deutsche Übersetzung…" : "German translation…"}
+          aria-label={t.a11y.germanTranslationField}
           autoComplete="off"
           spellCheck={false}
           onKeyDown={(e) => {
@@ -516,6 +520,7 @@ function DrillCard({
         onChange={(e) => setTyped(e.target.value)}
         disabled={revealed}
         placeholder="English…"
+        aria-label={t.a11y.englishTranslationField}
         autoComplete="off"
         spellCheck={false}
         autoCapitalize="off"

@@ -153,6 +153,7 @@ export function VocabularyContent({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.vocabulary.searchPlaceholder}
+                aria-label={t.a11y.searchVocab}
                 className="pl-8"
               />
             </div>

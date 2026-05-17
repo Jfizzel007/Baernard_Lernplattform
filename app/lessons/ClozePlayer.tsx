@@ -199,6 +199,7 @@ export function ClozePlayer({
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder={t.lessons.cloze.topicPlaceholder}
+                aria-label={t.a11y.topicField}
               />
             </div>
             <label className="flex items-center gap-2 text-xs">

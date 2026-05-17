@@ -314,6 +314,9 @@ export function VoiceJournalPlayer({ level, onBack }: Props) {
               <Button
                 size="lg"
                 onClick={recording ? stopRecording : startRecording}
+                aria-label={
+                  recording ? t.a11y.voiceJournalStop : t.a11y.voiceJournalStart
+                }
                 className={cn(
                   "h-16 w-16 rounded-full p-0",
                   recording && "bg-rose-500 hover:bg-rose-600 animate-pulse"

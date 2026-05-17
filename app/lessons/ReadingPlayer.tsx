@@ -147,6 +147,7 @@ export function ReadingPlayer({ level, onBack }: Props) {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder={t.lessons.reading.topicPlaceholder}
+                aria-label={t.a11y.topicField}
               />
             </div>
             <Button onClick={generate} disabled={generating} className="w-full">
@@ -210,6 +211,7 @@ export function ReadingPlayer({ level, onBack }: Props) {
                         })
                       }
                       placeholder={t.lessons.listening.answerPlaceholder}
+                      aria-label={`${t.a11y.yourAnswerField} ${i + 1}`}
                       disabled={grading || !!grade}
                       className={cn(
                         result &&

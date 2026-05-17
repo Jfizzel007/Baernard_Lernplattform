@@ -128,6 +128,7 @@ export function WordOrderPlayer({ level, onBack }: Props) {
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder={t.lessons.wordOrder.topicPlaceholder}
+              aria-label={t.a11y.topicField}
             />
             <Button onClick={generate} disabled={generating} className="w-full">
               {generating ? (

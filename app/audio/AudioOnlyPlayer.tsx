@@ -379,7 +379,13 @@ export function AudioOnlyPlayer() {
 
               {/* Transport controls */}
               <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button variant="outline" size="icon" onClick={prev} disabled={index === 0}>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={prev}
+                  disabled={index === 0}
+                  aria-label={t.a11y.prevCard}
+                >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button size="lg" onClick={togglePlay} className="min-w-[120px]">
@@ -400,6 +406,7 @@ export function AudioOnlyPlayer() {
                   size="icon"
                   onClick={next}
                   disabled={index >= total - 1}
+                  aria-label={t.a11y.nextCard}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>

@@ -211,6 +211,7 @@ export function Flashcard({ card, onRate, disabled }: FlashcardProps) {
                     }
                   }}
                   placeholder={t.review.reverseTypePlaceholder}
+                  aria-label={t.a11y.reverseTranslationField}
                   className="max-w-xs text-center"
                   autoComplete="off"
                   autoCapitalize="off"

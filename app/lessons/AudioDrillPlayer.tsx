@@ -192,6 +192,7 @@ export function AudioDrillPlayer({ level, onBack }: Props) {
                 }
               }}
               disabled={revealed}
+              aria-label={t.a11y.typedWordField}
               placeholder={t.lessons.audioDrill.typePlaceholder}
               className="text-center text-lg"
               autoComplete="off"

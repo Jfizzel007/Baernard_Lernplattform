@@ -48,6 +48,7 @@ export function ChatInput({ onSend, disabled, pending }: ChatInputProps) {
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKey}
         placeholder={t.conversation.placeholder}
+        aria-label={t.a11y.chatMessage}
         rows={1}
         disabled={disabled}
         className="min-h-[44px] border-0 px-1 py-1 shadow-none focus-visible:ring-0"

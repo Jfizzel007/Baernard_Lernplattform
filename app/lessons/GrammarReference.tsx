@@ -114,6 +114,7 @@ export function GrammarReference({ onBack, onDrill }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.lessons.grammar.searchPlaceholder}
+          aria-label={t.a11y.searchTopics}
           className="flex-1 min-w-[200px]"
         />
         <div className="inline-flex items-center rounded-md border border-input bg-background p-0.5 text-xs font-semibold">
@@ -185,6 +186,15 @@ export function GrammarReference({ onBack, onDrill }: Props) {
               key={topic.id}
               className="neon-card cursor-pointer transition-transform hover:-translate-y-0.5"
               onClick={() => setOpenTopic(topic)}
+              role="button"
+              tabIndex={0}
+              aria-label={topic.title[language]}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setOpenTopic(topic);
+                }
+              }}
             >
               <CardHeader>
                 <div className="flex items-start justify-between gap-2">

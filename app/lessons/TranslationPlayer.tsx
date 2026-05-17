@@ -159,6 +159,7 @@ export function TranslationPlayer({ level, onBack }: Props) {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder={t.lessons.translation.topicPlaceholder}
+                aria-label={t.a11y.topicField}
               />
             </div>
             <Button onClick={generate} disabled={generating} className="w-full">
@@ -199,6 +200,7 @@ export function TranslationPlayer({ level, onBack }: Props) {
                     });
                   }}
                   placeholder={t.lessons.translation.answerPlaceholder}
+                  aria-label={`${t.a11y.translationField} ${i + 1}`}
                   autoComplete="off"
                   spellCheck={false}
                 />

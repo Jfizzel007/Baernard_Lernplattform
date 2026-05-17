@@ -607,6 +607,7 @@ function ItemEditor({ item, value, onChange, t }: ItemEditorProps) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t.levelTest.typeAnswer}
+        aria-label={t.a11y.answerField}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"

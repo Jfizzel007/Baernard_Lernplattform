@@ -114,11 +114,13 @@ export function ReaderLibrary() {
               placeholder={t.reader.titlePlaceholder}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              aria-label={t.a11y.titleField}
             />
             <Textarea
               placeholder={t.reader.contentPlaceholder}
               value={content}
               onChange={(e) => setContent(e.target.value)}
+              aria-label={t.a11y.textContentField}
               rows={10}
               className="font-mono text-sm"
             />
@@ -126,6 +128,7 @@ export function ReaderLibrary() {
               placeholder={t.reader.sourcePlaceholder}
               value={source}
               onChange={(e) => setSource(e.target.value)}
+              aria-label={t.a11y.sourceField}
             />
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setShowForm(false)}>

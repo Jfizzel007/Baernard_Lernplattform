@@ -51,6 +51,15 @@ export function WordSetsBrowser() {
               key={set.id}
               className="neon-card cursor-pointer transition-transform hover:-translate-y-0.5"
               onClick={() => setOpenSet(set)}
+              role="button"
+              tabIndex={0}
+              aria-label={set.title[language]}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setOpenSet(set);
+                }
+              }}
             >
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">

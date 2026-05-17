@@ -71,6 +71,7 @@ export function SaveWordPopover({ sentence, level, children }: SaveWordPopoverPr
             value={word}
             onChange={(e) => setWord(e.target.value)}
             placeholder={t.saveWord.placeholder}
+            aria-label={t.saveWord.title}
             onKeyDown={(e) => {
               if (e.key === "Enter") handleSave();
             }}
