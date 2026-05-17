@@ -19,29 +19,30 @@ interface DueCounts {
 export function DailyGoal() {
   const t = useT();
   const dailyNewLimit = useUserStore((s) => s.dailyNewLimit);
+  // Read from the shared store so this card and the sidebar always agree.
+  // The sidebar already syncs goalProgress.vocab with the server stat (taking
+  // the max with the local counter) — we just consume that value here.
+  const goalProgressVocab = useUserStore((s) => s.goalProgress.vocab);
   const [streak, setStreak] = useState<StreakSnapshot | null>(null);
   const [dueCount, setDueCount] = useState<number | null>(null);
-  const [reviewedToday, setReviewedToday] = useState<number | null>(null);
 
   useEffect(() => {
     Promise.all([
       fetch("/api/streak").then((r) => r.json()),
       fetch(`/api/vocab/due?limit=${dailyNewLimit}`).then((r) => r.json()),
-      fetch("/api/stats/daily?days=1").then((r) => r.json()),
     ])
-      .then(([s, d, daily]) => {
+      .then(([s, d]) => {
         setStreak(s as StreakSnapshot);
         setDueCount(((d.cards as unknown[]) ?? []).length);
-        const todayBucket = (daily.days as Array<{ reviews: number }> | undefined)?.[0];
-        setReviewedToday(todayBucket?.reviews ?? 0);
       })
       .catch(() => {
         setDueCount(0);
-        setReviewedToday(0);
       });
   }, [dailyNewLimit]);
 
-  if (dueCount === null || reviewedToday === null) {
+  const reviewedToday = goalProgressVocab;
+
+  if (dueCount === null) {
     return (
       <div className="rounded-2xl border bg-card/40 p-4">
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />

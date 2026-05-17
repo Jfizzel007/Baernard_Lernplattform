@@ -32,14 +32,20 @@ export async function GET(req: Request) {
     orderBy: { nextReviewAt: "asc" },
     take: 400,
     include: {
-      _count: { select: { reviewLogs: true } },
+      // Only count "real" reviews — shortcut ("I already know this") clicks
+      // should not consume the daily new-card budget. If they did, a user who
+      // skips 30 cards as "known" would never get the full 15 fresh ones.
+      _count: { select: { reviewLogs: { where: { wasShortcut: false } } } },
     },
   });
 
-  // Reviews: only those that are actually due now.
+  // Reviews: only those that are actually due now (and had a real review).
   const reviewCards = allCards.filter(
     (c) => c._count.reviewLogs > 0 && c.nextReviewAt.getTime() <= now.getTime()
   );
+  // A card is "new" if it has never been studied for real. Cards skipped via
+  // the shortcut still count as new — FSRS pushed their nextReviewAt out by
+  // ~4 days, so they only resurface for a real review later.
   const newCards = allCards.filter((c) => c._count.reviewLogs === 0);
   const cappedNew = newCards.slice(0, newCardLimit);
 
