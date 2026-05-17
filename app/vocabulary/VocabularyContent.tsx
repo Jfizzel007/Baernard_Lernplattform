@@ -10,6 +10,7 @@ import { BookOpen, Sparkles, Pencil, Trash2, Search, Library } from "lucide-reac
 import { CEFR_LEVELS, CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
 import { cn, formatRelative } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
+import { useUserStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toast";
 import { CardEditDialog } from "@/components/vocab/CardEditDialog";
 import { CambridgeQuickstart } from "@/components/vocab/CambridgeQuickstart";
@@ -41,6 +42,12 @@ export function VocabularyContent({
   const t = useT();
   const { toast } = useToast();
   const now = Date.now();
+  // Decide whether "Alles erledigt" applies — only when both the queue is empty
+  // AND the user has hit today's vocab goal. Otherwise we want the CTA to nudge
+  // them to keep going (with a bonus pull if the queue is empty).
+  const goalProgressVocab = useUserStore((s) => s.goalProgress.vocab);
+  const dailyNewLimit = useUserStore((s) => s.dailyNewLimit);
+  const goalReached = goalProgressVocab >= dailyNewLimit;
 
   const [cards, setCards] = useState(initialCards);
   const [query, setQuery] = useState("");
@@ -106,10 +113,16 @@ export function VocabularyContent({
               {t.vocabulary.browseSets}
             </Link>
           </Button>
-          <Button asChild disabled={dueCount === 0}>
-            <Link href="/vocabulary/review">
+          <Button asChild disabled={dueCount === 0 && goalReached}>
+            <Link
+              href={
+                dueCount === 0 && !goalReached
+                  ? `/vocabulary/review?bonus=${Math.max(1, dailyNewLimit - goalProgressVocab)}`
+                  : "/vocabulary/review"
+              }
+            >
               <Sparkles className="h-4 w-4" />
-              {t.vocabulary.reviewCta(dueCount)}
+              {t.vocabulary.reviewCta(dueCount, goalReached)}
             </Link>
           </Button>
         </div>

@@ -181,8 +181,12 @@ const en: Dictionary = {
     title: "Vocabulary",
     summary: (total: number, due: number) =>
       `${total} card${total === 1 ? "" : "s"} · ${due} due now`,
-    reviewCta: (n: number) =>
-      n === 0 ? "All caught up" : `Review ${n} card${n === 1 ? "" : "s"}`,
+    reviewCta: (n: number, goalReached: boolean = false) =>
+      n > 0
+        ? `Review ${n} card${n === 1 ? "" : "s"}`
+        : goalReached
+          ? "Daily goal reached"
+          : "Keep learning",
     browseSets: "Word lists",
     emptyTitle: "No words saved yet",
     emptyDesc:

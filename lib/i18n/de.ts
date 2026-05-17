@@ -178,8 +178,12 @@ const de = {
     title: "Vokabeln",
     summary: (total: number, due: number) =>
       `${total} ${total === 1 ? "Karte" : "Karten"} · ${due} jetzt fällig`,
-    reviewCta: (n: number) =>
-      n === 0 ? "Alles erledigt" : `${n} ${n === 1 ? "Karte" : "Karten"} üben`,
+    reviewCta: (n: number, goalReached: boolean = false) =>
+      n > 0
+        ? `${n} ${n === 1 ? "Karte" : "Karten"} üben`
+        : goalReached
+          ? "Tagesziel erreicht"
+          : "Mehr lernen",
     browseSets: "Wortlisten",
     emptyTitle: "Noch keine Wörter gespeichert",
     emptyDesc:

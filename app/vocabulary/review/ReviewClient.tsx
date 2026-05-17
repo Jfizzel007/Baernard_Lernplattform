@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import { Loader2, Sparkles, RotateCw, Plus, ArrowLeftRight, ClipboardList, GraduationCap, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,11 +41,18 @@ export default function ReviewClient() {
   const setReverseReview = useUserStore((s) => s.setReverseReview);
   const dailyNewLimit = useUserStore((s) => s.dailyNewLimit);
   const cefrLevel = useUserStore((s) => s.cefrLevel);
+  // Pick up `?bonus=N` from the URL (Vocabulary's "Keep learning" CTA sends users
+  // here with a bonus pre-loaded so they don't have to click "More today" first).
+  const searchParams = useSearchParams();
+  const initialBonus = Math.max(
+    0,
+    Math.min(200, parseInt(searchParams.get("bonus") ?? "0", 10) || 0)
+  );
   const [cards, setCards] = useState<VocabCard[] | null>(null);
   const [index, setIndex] = useState(0);
   const [reviewedCount, setReviewedCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [bonus, setBonus] = useState(0);
+  const [bonus, setBonus] = useState(initialBonus);
   const [loadingBonus, setLoadingBonus] = useState(false);
   const [mastery, setMastery] = useState<Mastery | null>(null);
 
@@ -61,10 +69,10 @@ export default function ReviewClient() {
   );
 
   useEffect(() => {
-    loadCards(0)
+    loadCards(initialBonus)
       .then(setCards)
       .catch(() => setCards([]));
-  }, [loadCards]);
+  }, [loadCards, initialBonus]);
 
   // Load mastery info when the session is finished — drives the recommendation banner.
   useEffect(() => {
