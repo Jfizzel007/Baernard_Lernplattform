@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ interface CreateBody {
 
 /** GET — list all saved texts (newest first). */
 export async function GET() {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const rows = await prisma.savedText.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
@@ -42,7 +44,8 @@ export async function GET() {
 
 /** POST — save a new text. */
 export async function POST(req: NextRequest) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   let body: CreateBody;
   try {
     body = (await req.json()) as CreateBody;

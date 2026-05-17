@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { staggerDueDates, DAILY_NEW_CARD_LIMIT } from "@/lib/srs/dailyLimit";
 
 export const runtime = "nodejs";
@@ -14,7 +15,8 @@ interface RestaggerBody {
  * honoring the user's daily-limit preference (or the server default).
  */
 export async function POST(req: NextRequest) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   let body: RestaggerBody = {};
   try {
     body = (await req.json()) as RestaggerBody;

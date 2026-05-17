@@ -1,12 +1,14 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { isCefrLevel } from "@/lib/cefr";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const conversations = await prisma.conversation.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: "desc" },
@@ -31,7 +33,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const body = (await req.json().catch(() => ({}))) as {
     level?: string;
     topic?: string;

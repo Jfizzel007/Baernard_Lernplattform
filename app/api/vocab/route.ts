@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { isCefrLevel } from "@/lib/cefr";
 import { createNewCard, serializeCard } from "@/lib/srs/scheduler";
 
@@ -15,7 +16,8 @@ interface CreateBody {
 }
 
 export async function GET(req: NextRequest) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const url = new URL(req.url);
   const level = url.searchParams.get("level");
   const cards = await prisma.vocabCard.findMany({
@@ -30,7 +32,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   let body: CreateBody;
   try {
     body = (await req.json()) as CreateBody;

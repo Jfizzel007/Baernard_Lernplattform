@@ -101,9 +101,9 @@ export function ReaderView({ id }: { id: string }) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          words: [lemma],
-          contextSentence: findSentence(data?.content ?? "", lemma),
-          cefrLevel,
+          word: lemma,
+          contextSentence: findSentence(data?.content ?? "", lemma) ?? lemma,
+          level: cefrLevel,
         }),
       });
       if (!res.ok) {

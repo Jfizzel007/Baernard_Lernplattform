@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +26,8 @@ interface SetBody {
  *   ignored  — muted; proper nouns, names, numbers, technical terms
  */
 export async function PUT(req: NextRequest) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   let body: SetBody;
   try {
     body = (await req.json()) as SetBody;
@@ -57,7 +59,8 @@ export async function PUT(req: NextRequest) {
  * Returns aggregate counts so dashboards can show "X words known, Y learning".
  */
 export async function GET() {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const rows = await prisma.wordStatus.groupBy({
     by: ["status"],
     where: { userId: user.id },

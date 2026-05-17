@@ -1,4 +1,5 @@
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
@@ -17,7 +18,8 @@ interface CorrectionItem {
 }
 
 export async function GET() {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
 
   // Pull all messages with corrections — these are user messages where the
   // assistant flagged mistakes. Each corrections JSON is an array.

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { isCefrLevel } from "@/lib/cefr";
 
 export const runtime = "nodejs";
@@ -21,7 +22,8 @@ interface PatchBody {
 
 export async function PATCH(req: NextRequest, ctx: RouteContext) {
   const { id } = await ctx.params;
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   let body: PatchBody;
   try {
     body = (await req.json()) as PatchBody;
@@ -64,7 +66,8 @@ export async function PATCH(req: NextRequest, ctx: RouteContext) {
 
 export async function DELETE(_req: NextRequest, ctx: RouteContext) {
   const { id } = await ctx.params;
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const result = await prisma.vocabCard.deleteMany({
     where: { id, userId: user.id },
   });

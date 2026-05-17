@@ -1,4 +1,5 @@
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,7 +49,8 @@ function priceFor(input: number, output: number, modelTier: "opus" | "haiku"): n
 }
 
 export async function GET() {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
 
   const [userMessages, vocabCards, exercises, levelTestAttempts] = await Promise.all([
     prisma.message.count({

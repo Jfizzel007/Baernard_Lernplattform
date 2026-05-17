@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { CAMBRIDGE_SETS } from "@/lib/vocab-sets/cambridge";
 
 export const runtime = "nodejs";
@@ -21,7 +22,8 @@ const SET_IDS_BY_LEVEL: Record<string, string[]> = {
  *   { applicable: false }                                          // level has no YLE list (B1+)
  */
 export async function GET(req: NextRequest) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const level = (req.nextUrl.searchParams.get("level") ?? "").toUpperCase();
   const setIds = SET_IDS_BY_LEVEL[level];
   if (!setIds) {

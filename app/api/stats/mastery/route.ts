@@ -1,4 +1,5 @@
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { deserializeCard } from "@/lib/srs/scheduler";
 
 export const runtime = "nodejs";
@@ -29,7 +30,8 @@ export const dynamic = "force-dynamic";
  *   }
  */
 export async function GET() {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const cards = await prisma.vocabCard.findMany({
     where: { userId: user.id },
     select: { cefrLevel: true, fsrsState: true },

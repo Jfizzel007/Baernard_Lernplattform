@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { isCefrLevel } from "@/lib/cefr";
 
 export const runtime = "nodejs";
@@ -21,7 +22,8 @@ const KNOWN_THRESHOLD = 0.9; // 90% of cards considered known
 const CLOZE_PASS_SCORE = 0.8;
 
 export async function GET(req: NextRequest) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const url = new URL(req.url);
   const levelParam = url.searchParams.get("level");
   const level = levelParam && isCefrLevel(levelParam) ? levelParam : user.cefrLevel;

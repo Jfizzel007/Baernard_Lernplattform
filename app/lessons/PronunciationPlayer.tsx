@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { playBlob, type BlobPlayback } from "@/lib/audio/playBlob";
 import { ArrowLeft, Loader2, Sparkles, Volume2, Mic, Square, Check, X } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,16 @@ export function PronunciationPlayer({ level, onBack }: Props) {
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const playbackRef = useRef<BlobPlayback | null>(null);
+
+  // Stop any in-flight TTS playback when the component unmounts. Without this,
+  // navigating away mid-playback leaves the Blob URL referenced indefinitely.
+  useEffect(() => {
+    return () => {
+      playbackRef.current?.stop();
+      playbackRef.current = null;
+    };
+  }, []);
 
   const generate = async () => {
     setGenerating(true);
@@ -95,14 +106,11 @@ export function PronunciationPlayer({ level, onBack }: Props) {
       });
       if (!res.ok) throw new Error("TTS failed");
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => {
-        URL.revokeObjectURL(url);
-        setPlayingIdx(null);
-      };
-      audio.onerror = () => setPlayingIdx(null);
-      void audio.play();
+      // Stop any previous playback (its URL revokes), then start the new one.
+      playbackRef.current?.stop();
+      const handle = playBlob(blob);
+      playbackRef.current = handle;
+      handle.done.then(() => setPlayingIdx(null));
     } catch {
       setPlayingIdx(null);
     }

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Loader2, Volume2, Check, X, RefreshCw, Sparkles } from "lucide-react";
+import { playBlob, type BlobPlayback } from "@/lib/audio/playBlob";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +48,15 @@ export function AudioDrillPlayer({ level, onBack }: Props) {
   const [revealed, setRevealed] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [results, setResults] = useState<boolean[]>([]);
+  const playbackRef = useRef<BlobPlayback | null>(null);
+
+  // Stop any in-flight TTS playback on unmount so the Blob URL is released.
+  useEffect(() => {
+    return () => {
+      playbackRef.current?.stop();
+      playbackRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     fetch("/api/vocab")
@@ -81,10 +91,8 @@ export function AudioDrillPlayer({ level, onBack }: Props) {
       });
       if (!res.ok) throw new Error("TTS failed");
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => URL.revokeObjectURL(url);
-      void audio.play();
+      playbackRef.current?.stop();
+      playbackRef.current = playBlob(blob);
     } catch (err) {
       toast({
         variant: "error",

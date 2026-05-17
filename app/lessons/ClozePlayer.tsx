@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Loader2, Sparkles, Volume2, Check, X, Plus } from "lucide-react";
+import { playBlob, type BlobPlayback } from "@/lib/audio/playBlob";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,15 @@ export function ClozePlayer({
 
   // Auto-generate immediately if launched as a drill (focus words OR grammar focus).
   const autoStarted = useRef(false);
+  const playbackRef = useRef<BlobPlayback | null>(null);
+
+  // Stop any in-flight TTS playback on unmount so the Blob URL is released.
+  useEffect(() => {
+    return () => {
+      playbackRef.current?.stop();
+      playbackRef.current = null;
+    };
+  }, []);
   useEffect(() => {
     const isDrill =
       (initialFocusWords && initialFocusWords.length > 0) || !!grammarFocus;
@@ -171,10 +181,8 @@ export function ClozePlayer({
       });
       if (!res.ok) throw new Error("TTS failed");
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => URL.revokeObjectURL(url);
-      void audio.play();
+      playbackRef.current?.stop();
+      playbackRef.current = playBlob(blob);
     } catch {
       /* swallow — audio is a nice-to-have */
     }

@@ -1,11 +1,13 @@
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { computeStreak } from "@/lib/streak";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   // Shortcuts ("I already know it") don't count toward the streak —
   // the user didn't actually have to learn anything.
   const logs = await prisma.reviewLog.findMany({

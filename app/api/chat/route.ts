@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { getAnthropicClient, CLAUDE_MODEL } from "@/lib/ai/anthropic";
 import { buildSystemPrompt } from "@/lib/ai/prompts/conversationSystemPrompt";
 import {
@@ -43,7 +44,8 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
 
   let conversation;
   if (body.conversationId) {

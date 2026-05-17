@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import {
   deserializeCard,
   scheduleNext,
@@ -16,7 +17,8 @@ interface RouteContext {
 
 export async function POST(req: NextRequest, ctx: RouteContext) {
   const { id } = await ctx.params;
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const body = (await req.json().catch(() => ({}))) as {
     rating?: number;
     shortcut?: boolean;

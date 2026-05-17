@@ -1,4 +1,5 @@
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,8 @@ interface DailyPoint {
  * Used by the progress charts.
  */
 export async function GET(req: Request) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const url = new URL(req.url);
   const days = Math.max(7, Math.min(180, parseInt(url.searchParams.get("days") ?? "30", 10)));
 

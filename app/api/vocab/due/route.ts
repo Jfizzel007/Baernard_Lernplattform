@@ -1,4 +1,5 @@
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { previewIntervals, deserializeCard } from "@/lib/srs/scheduler";
 import { DAILY_NEW_CARD_LIMIT } from "@/lib/srs/dailyLimit";
 
@@ -6,7 +7,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) return unauthorized();
   const now = new Date();
 
   // Optional `limit`: user-configurable daily cap (set in Settings).
