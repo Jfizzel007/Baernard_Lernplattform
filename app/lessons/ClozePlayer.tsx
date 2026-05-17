@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Loader2, Sparkles, Volume2, Check, X, Plus } from "lucide-react";
-import { playBlob, type BlobPlayback } from "@/lib/audio/playBlob";
+import { useTtsPlayer } from "@/lib/audio/useTtsPlayer";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,7 +65,7 @@ export function ClozePlayer({
   const t = useT();
   const { toast } = useToast();
   const language = useUserStore((s) => s.language);
-  const ttsVoice = useUserStore((s) => s.ttsVoice);
+  const { play } = useTtsPlayer();
 
   const [topic, setTopic] = useState("");
   const [exercise, setExercise] = useState<ClozeExercise | null>(null);
@@ -81,15 +81,7 @@ export function ClozePlayer({
 
   // Auto-generate immediately if launched as a drill (focus words OR grammar focus).
   const autoStarted = useRef(false);
-  const playbackRef = useRef<BlobPlayback | null>(null);
 
-  // Stop any in-flight TTS playback on unmount so the Blob URL is released.
-  useEffect(() => {
-    return () => {
-      playbackRef.current?.stop();
-      playbackRef.current = null;
-    };
-  }, []);
   useEffect(() => {
     const isDrill =
       (initialFocusWords && initialFocusWords.length > 0) || !!grammarFocus;
@@ -172,20 +164,10 @@ export function ClozePlayer({
     setFocusWords(undefined);
   };
 
-  const playAudio = async (text: string) => {
-    try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text, voice: ttsVoice }),
-      });
-      if (!res.ok) throw new Error("TTS failed");
-      const blob = await res.blob();
-      playbackRef.current?.stop();
-      playbackRef.current = playBlob(blob);
-    } catch {
+  const playAudio = (text: string) => {
+    void play(text).catch(() => {
       /* swallow — audio is a nice-to-have */
-    }
+    });
   };
 
   const totalCorrect = grade?.perBlank.filter((b) => b.correct).length ?? 0;

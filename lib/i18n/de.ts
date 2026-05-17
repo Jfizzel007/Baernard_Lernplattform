@@ -95,6 +95,7 @@ const de = {
       deleteAria: "Unterhaltung löschen",
       deleteConfirm: "Diese Unterhaltung wirklich löschen?",
       deleteFailed: "Löschen fehlgeschlagen",
+      loadMore: "Ältere laden",
     },
     topicPicker: {
       title: "Neue Unterhaltung starten",

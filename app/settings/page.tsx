@@ -39,6 +39,7 @@ import {
   type TtsAccent,
 } from "@/lib/store";
 import { useToast } from "@/components/ui/toast";
+import { useTtsPlayer } from "@/lib/audio/useTtsPlayer";
 import { CostEstimate } from "@/components/shared/CostEstimate";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +62,7 @@ export default function SettingsPage() {
   const dailyNewLimit = useUserStore((s) => s.dailyNewLimit);
   const setDailyNewLimit = useUserStore((s) => s.setDailyNewLimit);
   const setOnboardingDone = useUserStore((s) => s.setOnboardingDone);
+  const { play } = useTtsPlayer();
   const [previewing, setPreviewing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [restaggering, setRestaggering] = useState(false);
@@ -71,33 +73,15 @@ export default function SettingsPage() {
     try {
       const sample =
         "Hello! This is a quick preview of the selected voice. I hope it sounds natural to you.";
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          text: sample,
-          voice: ttsVoice,
-          speed: ttsSpeed,
-          accent: ttsAccent,
-        }),
-      });
-      if (!res.ok) throw new Error("TTS failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => {
-        URL.revokeObjectURL(url);
-        setPreviewing(false);
-      };
-      audio.onerror = () => setPreviewing(false);
-      void audio.play();
+      await play(sample);
     } catch (err) {
-      setPreviewing(false);
       toast({
         variant: "error",
         title: t.settings.previewFailed,
         description: err instanceof Error ? err.message : String(err),
       });
+    } finally {
+      setPreviewing(false);
     }
   };
 

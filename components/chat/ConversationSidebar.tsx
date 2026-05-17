@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Plus, MessageSquare, Trash2, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Plus, MessageSquare, Trash2, Loader2, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatRelative } from "@/lib/utils";
@@ -32,6 +32,8 @@ export function ConversationSidebar({
   onNew,
 }: ConversationSidebarProps) {
   const [items, setItems] = useState<ConversationSummary[] | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const { toast } = useToast();
   const t = useT();
 
@@ -40,7 +42,9 @@ export function ConversationSidebar({
     fetch("/api/conversations")
       .then((r) => r.json())
       .then((d) => {
-        if (!cancelled) setItems(d.conversations ?? []);
+        if (cancelled) return;
+        setItems(d.conversations ?? []);
+        setNextCursor(d.nextCursor ?? null);
       })
       .catch(() => {
         if (!cancelled) setItems([]);
@@ -49,6 +53,23 @@ export function ConversationSidebar({
       cancelled = true;
     };
   }, [refreshKey]);
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(
+        `/api/conversations?cursor=${encodeURIComponent(nextCursor)}`
+      );
+      const d = await res.json();
+      setItems((prev) => [...(prev ?? []), ...(d.conversations ?? [])]);
+      setNextCursor(d.nextCursor ?? null);
+    } catch {
+      /* leave the existing page in place */
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [nextCursor, loadingMore]);
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -84,6 +105,7 @@ export function ConversationSidebar({
           </div>
         ) : (
           <ul className="divide-y">
+            {/* The list itself stays the same; only the "load more" footer below is new. */}
             {items.map((c) => {
               const isActive = c.id === activeId;
               return (
@@ -137,6 +159,23 @@ export function ConversationSidebar({
                 </li>
               );
             })}
+            {nextCursor && (
+              <li>
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  disabled={loadingMore}
+                  className="flex w-full items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                >
+                  {loadingMore ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                  {t.conversation.sidebar.loadMore}
+                </button>
+              </li>
+            )}
           </ul>
         )}
       </div>

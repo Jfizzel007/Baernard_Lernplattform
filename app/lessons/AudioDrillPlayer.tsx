@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Loader2, Volume2, Check, X, RefreshCw, Sparkles } from "lucide-react";
-import { playBlob, type BlobPlayback } from "@/lib/audio/playBlob";
+import { useTtsPlayer } from "@/lib/audio/useTtsPlayer";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,9 +38,7 @@ function normalize(s: string): string {
 export function AudioDrillPlayer({ level, onBack }: Props) {
   const t = useT();
   const { toast } = useToast();
-  const ttsVoice = useUserStore((s) => s.ttsVoice);
-  const ttsSpeed = useUserStore((s) => s.ttsSpeed);
-  const ttsAccent = useUserStore((s) => s.ttsAccent);
+  const { play } = useTtsPlayer();
 
   const [cards, setCards] = useState<VocabCard[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -48,15 +46,6 @@ export function AudioDrillPlayer({ level, onBack }: Props) {
   const [revealed, setRevealed] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [results, setResults] = useState<boolean[]>([]);
-  const playbackRef = useRef<BlobPlayback | null>(null);
-
-  // Stop any in-flight TTS playback on unmount so the Blob URL is released.
-  useEffect(() => {
-    return () => {
-      playbackRef.current?.stop();
-      playbackRef.current = null;
-    };
-  }, []);
 
   useEffect(() => {
     fetch("/api/vocab")
@@ -79,20 +68,7 @@ export function AudioDrillPlayer({ level, onBack }: Props) {
     if (!current || loadingAudio) return;
     setLoadingAudio(true);
     try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          text: current.word,
-          voice: ttsVoice,
-          speed: ttsSpeed,
-          accent: ttsAccent,
-        }),
-      });
-      if (!res.ok) throw new Error("TTS failed");
-      const blob = await res.blob();
-      playbackRef.current?.stop();
-      playbackRef.current = playBlob(blob);
+      await play(current.word);
     } catch (err) {
       toast({
         variant: "error",

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { playBlob, type BlobPlayback } from "@/lib/audio/playBlob";
+import { useRef, useState } from "react";
+import { useTtsPlayer } from "@/lib/audio/useTtsPlayer";
 import { ArrowLeft, Loader2, Sparkles, Volume2, Mic, Square, Check, X } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,9 +43,7 @@ interface Props {
 export function PronunciationPlayer({ level, onBack }: Props) {
   const t = useT();
   const { toast } = useToast();
-  const ttsVoice = useUserStore((s) => s.ttsVoice);
-  const ttsSpeed = useUserStore((s) => s.ttsSpeed);
-  const ttsAccent = useUserStore((s) => s.ttsAccent);
+  const { play } = useTtsPlayer();
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [results, setResults] = useState<(AttemptResult | undefined)[]>([]);
   const [generating, setGenerating] = useState(false);
@@ -55,16 +53,6 @@ export function PronunciationPlayer({ level, onBack }: Props) {
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const playbackRef = useRef<BlobPlayback | null>(null);
-
-  // Stop any in-flight TTS playback when the component unmounts. Without this,
-  // navigating away mid-playback leaves the Blob URL referenced indefinitely.
-  useEffect(() => {
-    return () => {
-      playbackRef.current?.stop();
-      playbackRef.current = null;
-    };
-  }, []);
 
   const generate = async () => {
     setGenerating(true);
@@ -94,24 +82,10 @@ export function PronunciationPlayer({ level, onBack }: Props) {
     if (playingIdx !== null) return;
     setPlayingIdx(idx);
     try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          text,
-          voice: ttsVoice,
-          speed: ttsSpeed,
-          accent: ttsAccent,
-        }),
-      });
-      if (!res.ok) throw new Error("TTS failed");
-      const blob = await res.blob();
-      // Stop any previous playback (its URL revokes), then start the new one.
-      playbackRef.current?.stop();
-      const handle = playBlob(blob);
-      playbackRef.current = handle;
-      handle.done.then(() => setPlayingIdx(null));
+      await play(text);
     } catch {
+      /* swallow — hook surfaces failures via resolved promise */
+    } finally {
       setPlayingIdx(null);
     }
   };

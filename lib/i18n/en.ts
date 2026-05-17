@@ -97,6 +97,7 @@ const en: Dictionary = {
       deleteAria: "Delete conversation",
       deleteConfirm: "Delete this conversation?",
       deleteFailed: "Delete failed",
+      loadMore: "Load older",
     },
     topicPicker: {
       title: "Start a new conversation",

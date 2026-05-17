@@ -6,13 +6,27 @@ import { isCefrLevel } from "@/lib/cefr";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+const DEFAULT_PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 50;
+
+export async function GET(req: NextRequest) {
   const user = await requireUser();
   if (!user) return unauthorized();
+
+  const url = new URL(req.url);
+  const takeParam = parseInt(url.searchParams.get("take") ?? "", 10);
+  const take = Number.isFinite(takeParam)
+    ? Math.min(MAX_PAGE_SIZE, Math.max(1, takeParam))
+    : DEFAULT_PAGE_SIZE;
+  const cursor = url.searchParams.get("cursor"); // ISO timestamp of the last seen updatedAt
+
   const conversations = await prisma.conversation.findMany({
-    where: { userId: user.id },
+    where: {
+      userId: user.id,
+      ...(cursor ? { updatedAt: { lt: new Date(cursor) } } : {}),
+    },
     orderBy: { updatedAt: "desc" },
-    take: 50,
+    take,
     select: {
       id: true,
       title: true,
@@ -29,7 +43,12 @@ export async function GET() {
     isRoleplay: c.topic?.startsWith("roleplay:") ?? false,
     topic: c.topic?.startsWith("roleplay:") ? "roleplay" : c.topic,
   }));
-  return Response.json({ conversations: decorated });
+  // Return the next cursor only when we likely have more rows to fetch.
+  const nextCursor =
+    conversations.length === take
+      ? conversations[conversations.length - 1].updatedAt.toISOString()
+      : null;
+  return Response.json({ conversations: decorated, nextCursor });
 }
 
 export async function POST(req: NextRequest) {

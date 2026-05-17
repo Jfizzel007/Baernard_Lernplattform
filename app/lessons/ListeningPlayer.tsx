@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
 import { useUserStore } from "@/lib/store";
+import { useTtsPlayer } from "@/lib/audio/useTtsPlayer";
 import { AudioControls } from "@/components/shared/AudioControls";
 import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
 import { cn } from "@/lib/utils";
@@ -50,9 +51,7 @@ interface Props {
 export function ListeningPlayer({ level, onBack }: Props) {
   const t = useT();
   const { toast } = useToast();
-  const ttsVoice = useUserStore((s) => s.ttsVoice);
-  const ttsSpeed = useUserStore((s) => s.ttsSpeed);
-  const ttsAccent = useUserStore((s) => s.ttsAccent);
+  const { play } = useTtsPlayer();
   const [topic, setTopic] = useState("");
   const [exercise, setExercise] = useState<ListeningExercise | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -132,35 +131,11 @@ export function ListeningPlayer({ level, onBack }: Props) {
     if (!exercise || playing || playingRef.current) return;
     playingRef.current = true;
     setPlaying(true);
-    let createdUrl: string | null = null;
     try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          text: exercise.content.passage,
-          voice: ttsVoice,
-          speed: ttsSpeed,
-          accent: ttsAccent,
-        }),
-      });
-      if (!res.ok) throw new Error("TTS failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      createdUrl = url;
-      const audio = new Audio(url);
-      const cleanup = () => {
-        URL.revokeObjectURL(url);
-        playingRef.current = false;
-        setPlaying(false);
-      };
-      audio.onended = cleanup;
-      audio.onerror = cleanup;
-      audio.play().catch(cleanup);
+      await play(exercise.content.passage);
     } catch {
-      // TTS or audio.play() failed: reset state AND release any blob URL
-      // we managed to create before the throw.
-      if (createdUrl) URL.revokeObjectURL(createdUrl);
+      /* swallow — hook resolves on failure */
+    } finally {
       playingRef.current = false;
       setPlaying(false);
     }

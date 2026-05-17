@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 import { useUserStore } from "@/lib/store";
+import { useTtsPlayer } from "@/lib/audio/useTtsPlayer";
 import { useToast } from "@/components/ui/toast";
 import { AudioControls } from "@/components/shared/AudioControls";
 import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
@@ -60,9 +61,7 @@ export function AudioOnlyPlayer() {
   const t = useT();
   const { toast } = useToast();
   const cefrLevel = useUserStore((s) => s.cefrLevel);
-  const ttsVoice = useUserStore((s) => s.ttsVoice);
-  const ttsSpeed = useUserStore((s) => s.ttsSpeed);
-  const ttsAccent = useUserStore((s) => s.ttsAccent);
+  const { play, stop } = useTtsPlayer();
 
   const [cards, setCards] = useState<CardData[] | null>(null);
   const [source, setSource] = useState<Source>("due");
@@ -72,34 +71,21 @@ export function AudioOnlyPlayer() {
   const [stage, setStage] = useState<"idle" | "loading" | "playing" | "pausing">("idle");
   const [shouldRepeat, setShouldRepeat] = useState(false);
 
-  // Keep refs to the audio element + queued timeout so we can cleanly stop
-  // mid-playback when the user pauses or skips. We also track the live
-  // blob URL so we can revoke it on stop — without that, every pause/skip
-  // leaks a TTS clip for the page lifetime.
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
+  // Keep refs to the queued timeout + stop flag so we can cleanly stop
+  // mid-playback when the user pauses or skips. Audio lifecycle (fetch,
+  // blob URL, playback) is now owned by the useTtsPlayer hook.
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stoppedRef = useRef(false);
 
   const stopEverything = useCallback(() => {
     stoppedRef.current = true;
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = "";
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current = null;
-    }
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
+    stop();
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
     setStage("idle");
-  }, []);
+  }, [stop]);
 
   // Load cards based on the chosen source.
   useEffect(() => {
@@ -129,48 +115,17 @@ export function AudioOnlyPlayer() {
 
   /** Plays a TTS clip and resolves once it finishes (or is interrupted). */
   const playClip = useCallback(
-    async (text: string, opts?: { accent?: "us" | "uk" }): Promise<void> => {
+    async (text: string): Promise<void> => {
       if (stoppedRef.current) return;
       setStage("loading");
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          text,
-          voice: ttsVoice,
-          speed: ttsSpeed,
-          accent: opts?.accent ?? ttsAccent,
-        }),
-      });
-      if (!res.ok) throw new Error("TTS failed");
-      const blob = await res.blob();
-      // If the user hit pause/skip while the fetch was in flight, drop
-      // the response without ever creating an audio element.
-      if (stoppedRef.current) return;
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audioUrlRef.current = url;
+      // The hook owns fetch + blob URL lifecycle + cache. It resolves the
+      // promise when playback ends or fails, matching this function's
+      // contract. Stage transitions to "playing" right before await so the
+      // UI still shows the active state.
       setStage("playing");
-      await new Promise<void>((resolve) => {
-        const cleanup = () => {
-          // Only revoke if this clip is still the active one. If
-          // stopEverything already revoked + reset, a no-op here.
-          if (audioUrlRef.current === url) {
-            URL.revokeObjectURL(url);
-            audioUrlRef.current = null;
-          }
-          audio.onended = null;
-          audio.onerror = null;
-          if (audioRef.current === audio) audioRef.current = null;
-          resolve();
-        };
-        audio.onended = cleanup;
-        audio.onerror = cleanup;
-        audio.play().catch(cleanup);
-      });
+      await play(text);
     },
-    [ttsVoice, ttsSpeed, ttsAccent]
+    [play]
   );
 
   /** Wait `ms`, but respect a stop signal. */
@@ -246,16 +201,13 @@ export function AudioOnlyPlayer() {
     return () => {
       cancelled = true;
       stoppedRef.current = true;
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
+      stop();
       if (timerRef.current) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
     };
-  }, [playing, index, cards, playCard, wait, shouldRepeat]);
+  }, [playing, index, cards, playCard, wait, shouldRepeat, stop]);
 
   // Stop everything on unmount so we don't leak audio when navigating away.
   useEffect(() => {
