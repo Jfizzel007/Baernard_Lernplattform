@@ -53,7 +53,17 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && isAuthRoute && url.pathname !== "/auth/callback") {
+  // Authenticated users get bounced away from /auth pages back to the app,
+  // EXCEPT /auth/callback (still needs to land code→session) and
+  // /auth/update-password (the user gets here via a recovery session right
+  // after clicking the password-reset email — bouncing them would force them
+  // to re-request a reset link in a loop).
+  if (
+    user &&
+    isAuthRoute &&
+    url.pathname !== "/auth/callback" &&
+    url.pathname !== "/auth/update-password"
+  ) {
     return NextResponse.redirect(new URL("/", req.url));
   }
 

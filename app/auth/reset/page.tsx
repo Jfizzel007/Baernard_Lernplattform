@@ -1,0 +1,108 @@
+"use client";
+
+import { useState, Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Sparkles, Loader2, AlertTriangle, Check, Mail } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/lib/i18n";
+
+function ResetInner() {
+  const t = useT();
+  const params = useSearchParams();
+  const presetEmail = params.get("email") ?? "";
+
+  const [email, setEmail] = useState(presetEmail);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSending(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error: err } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        {
+          redirectTo: `${window.location.origin}/auth/update-password`,
+        }
+      );
+      if (err) throw err;
+      // Always show the same success state — we don't leak whether the email
+      // is registered.
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.auth.sendFailed);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="grid min-h-[80vh] place-items-center px-4">
+      <Card className="neon-card w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-full brand-gradient-bg text-white">
+            <Sparkles className="h-6 w-6" />
+          </div>
+          <h1 className="mt-3 text-xl font-semibold tracking-tight">{t.auth.resetTitle}</h1>
+          <p className="text-sm text-muted-foreground">{t.auth.resetHeadline}</p>
+        </CardHeader>
+        <CardContent>
+          {sent ? (
+            <div className="flex flex-col items-center gap-3 rounded-md border border-emerald-500/40 bg-emerald-500/5 p-4 text-center">
+              <Check className="h-6 w-6 text-emerald-500" />
+              <p className="text-xs text-muted-foreground">{t.auth.resetSentBody}</p>
+              <Link href="/auth/login" className="text-xs font-semibold text-primary hover:underline">
+                {t.auth.backToLogin}
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={submit} className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">{t.auth.emailLabel}</span>
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t.auth.emailPlaceholder}
+                  autoFocus
+                  required
+                  disabled={sending}
+                  aria-label={t.auth.emailLabel}
+                />
+              </label>
+              <Button type="submit" disabled={sending || !email.trim()} className="w-full">
+                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                {t.auth.resetSubmit}
+              </Button>
+              <Link href="/auth/login" className="text-center text-xs text-muted-foreground hover:text-primary">
+                {t.auth.backToLogin}
+              </Link>
+              {error && (
+                <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2.5 text-xs text-destructive">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+            </form>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function ResetPage() {
+  return (
+    <Suspense fallback={<div className="grid min-h-[80vh] place-items-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
+      <ResetInner />
+    </Suspense>
+  );
+}
