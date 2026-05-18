@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Card,
   CardContent,
@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -27,6 +28,8 @@ import {
   Settings as SettingsIcon,
   Gauge,
   Globe,
+  KeyRound,
+  ChevronDown,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import {
@@ -46,6 +49,7 @@ import { cn } from "@/lib/utils";
 const SECTIONS = [
   { id: "audio", icon: Volume2, key: "audioTitle" },
   { id: "learning", icon: GraduationCap, key: "learningTitle" },
+  { id: "keys", icon: KeyRound, key: "apiKeysTitle" },
   { id: "data", icon: Database, key: "dataTitle" },
   { id: "advanced", icon: SettingsIcon, key: "miscTitle" },
 ] as const;
@@ -282,6 +286,16 @@ export default function SettingsPage() {
         </p>
       </SettingsCard>
 
+      {/* API keys — BYOK */}
+      <SettingsCard
+        id="keys"
+        icon={KeyRound}
+        title={t.settings.apiKeysTitle}
+        desc={t.settings.apiKeysDesc}
+      >
+        <ApiKeysSection />
+      </SettingsCard>
+
       {/* Data & costs */}
       <SettingsCard
         id="data"
@@ -369,6 +383,172 @@ function Field({
         {label}
       </label>
       {children}
+    </div>
+  );
+}
+
+interface KeyStatus {
+  anthropic: boolean;
+  openai: boolean;
+  keysUpdatedAt: string | null;
+}
+
+function ApiKeysSection() {
+  const t = useT();
+  const { toast } = useToast();
+  const [status, setStatus] = useState<KeyStatus | null>(null);
+  const [anthropic, setAnthropic] = useState("");
+  const [openai, setOpenai] = useState("");
+  const [savingAnthropic, setSavingAnthropic] = useState(false);
+  const [savingOpenai, setSavingOpenai] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  const refresh = async () => {
+    try {
+      const res = await fetch("/api/user/keys/status");
+      if (res.ok) setStatus(await res.json());
+    } catch {
+      /* non-fatal */
+    }
+  };
+
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  const save = async (provider: "anthropic" | "openai", value: string) => {
+    const setSaving = provider === "anthropic" ? setSavingAnthropic : setSavingOpenai;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/user/keys", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ [provider]: value }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const msg =
+          data.error === "invalid_anthropic_key"
+            ? t.settings.apiKeysInvalidAnthropic
+            : data.error === "invalid_openai_key"
+              ? t.settings.apiKeysInvalidOpenai
+              : t.settings.apiKeysSaveFailed;
+        throw new Error(msg);
+      }
+      toast({ variant: "success", title: t.settings.apiKeysSaveSuccess });
+      if (provider === "anthropic") setAnthropic("");
+      else setOpenai("");
+      await refresh();
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: err instanceof Error ? err.message : t.settings.apiKeysSaveFailed,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const savedAt = status?.keysUpdatedAt
+    ? new Date(status.keysUpdatedAt).toLocaleString()
+    : null;
+
+  return (
+    <div className="space-y-4">
+      {/* Anthropic */}
+      <Field label={t.settings.apiKeysAnthropicLabel}>
+        <div className="flex gap-2">
+          <Input
+            type="password"
+            value={anthropic}
+            onChange={(e) => setAnthropic(e.target.value)}
+            placeholder={t.settings.apiKeysPlaceholderAnthropic}
+            disabled={savingAnthropic}
+            aria-label={t.settings.apiKeysAnthropicLabel}
+          />
+          <Button
+            onClick={() => save("anthropic", anthropic)}
+            disabled={savingAnthropic || !anthropic.trim()}
+            size="sm"
+          >
+            {savingAnthropic ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              t.settings.apiKeysSave
+            )}
+          </Button>
+          {status?.anthropic && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => save("anthropic", "")}
+              disabled={savingAnthropic}
+            >
+              {t.settings.apiKeysClear}
+            </Button>
+          )}
+        </div>
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {status?.anthropic ? t.settings.apiKeysActive : t.settings.apiKeysMissing}
+        </p>
+      </Field>
+
+      {/* OpenAI */}
+      <Field label={t.settings.apiKeysOpenaiLabel}>
+        <div className="flex gap-2">
+          <Input
+            type="password"
+            value={openai}
+            onChange={(e) => setOpenai(e.target.value)}
+            placeholder={t.settings.apiKeysPlaceholderOpenai}
+            disabled={savingOpenai}
+            aria-label={t.settings.apiKeysOpenaiLabel}
+          />
+          <Button
+            onClick={() => save("openai", openai)}
+            disabled={savingOpenai || !openai.trim()}
+            size="sm"
+          >
+            {savingOpenai ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              t.settings.apiKeysSave
+            )}
+          </Button>
+          {status?.openai && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => save("openai", "")}
+              disabled={savingOpenai}
+            >
+              {t.settings.apiKeysClear}
+            </Button>
+          )}
+        </div>
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {status?.openai ? t.settings.apiKeysActive : t.settings.apiKeysMissing}
+        </p>
+      </Field>
+
+      {savedAt && (
+        <p className="text-[11px] text-muted-foreground">{t.settings.apiKeysSavedAt(savedAt)}</p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setHelpOpen((v) => !v)}
+        className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+      >
+        <ChevronDown className={cn("h-3 w-3 transition-transform", helpOpen && "rotate-180")} />
+        {t.settings.apiKeysHelpToggle}
+      </button>
+      {helpOpen && (
+        <div className="rounded-md border bg-muted/20 p-3 text-xs text-muted-foreground space-y-2">
+          <p>{t.settings.apiKeysHelpBody}</p>
+          <p>{t.settings.apiKeysCostHint}</p>
+        </div>
+      )}
     </div>
   );
 }

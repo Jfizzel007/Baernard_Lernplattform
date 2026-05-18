@@ -2,19 +2,11 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-const SINGLETON_USER_ID = "me";
-
 async function main() {
-  await prisma.user.upsert({
-    where: { id: SINGLETON_USER_ID },
-    update: {},
-    create: {
-      id: SINGLETON_USER_ID,
-      name: "Me",
-      cefrLevel: "B1",
-    },
-  });
-  console.log(`Seeded singleton user: ${SINGLETON_USER_ID}`);
+  // Multi-tenant: users are created on first sign-in (Supabase auth.id becomes
+  // the User row id). Seeding a fixed singleton would leak data across
+  // accounts. This script is left as a no-op for fresh-clone DX.
+  console.log("Seed is a no-op now — users are created on first sign-in.");
 }
 
 main()

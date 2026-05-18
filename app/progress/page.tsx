@@ -1,4 +1,6 @@
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser } from "@/lib/auth/requireUser";
+import { redirect } from "next/navigation";
 import { ProgressContent, type ProgressStats } from "./ProgressContent";
 
 export const dynamic = "force-dynamic";
@@ -10,9 +12,10 @@ function startOfToday() {
 }
 
 export default async function ProgressPage() {
+  const user = await requireUser();
+  if (!user) redirect("/auth/login?next=/progress");
   let stats: ProgressStats | null = null;
   try {
-    const user = await getOrCreateUser();
     const [conversationCount, vocabCount, dueCount, recentReviews] = await Promise.all([
       prisma.conversation.count({ where: { userId: user.id } }),
       prisma.vocabCard.count({ where: { userId: user.id } }),

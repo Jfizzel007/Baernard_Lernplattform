@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { getAnthropicClient, CLAUDE_MODEL } from "@/lib/ai/anthropic";
+import { getUserKey } from "@/lib/auth/userKeys";
 import { buildSystemPrompt } from "@/lib/ai/prompts/conversationSystemPrompt";
 import {
   CORRECTION_DELIMITER_START,
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
     roleplay: isRoleplay ? (storedTopic ?? "").slice("roleplay:".length) : null,
   });
 
-  const anthropic = getAnthropicClient();
+  const anthropic = getAnthropicClient({ apiKey: await getUserKey(user, "anthropic") });
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({

@@ -4,6 +4,7 @@ import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
+import { getUserKey } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
 import {
   buildListeningGraderPrompt,
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
 
   const level: CefrLevel = isCefrLevel(exercise.cefrLevel) ? exercise.cefrLevel : "A2";
 
-  const anthropic = getAnthropicClient();
+  const anthropic = getAnthropicClient({ apiKey: await getUserKey(user, "anthropic") });
   let grade: ListeningGrade;
   try {
     const result = await anthropic.messages.create({

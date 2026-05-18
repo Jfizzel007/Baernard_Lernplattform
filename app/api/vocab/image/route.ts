@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getOpenAIClient } from "@/lib/ai/openai";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
+import { getUserKey } from "@/lib/auth/userKeys";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
     .join(" ");
 
   try {
-    const openai = getOpenAIClient();
+    const openai = getOpenAIClient({ apiKey: await getUserKey(user, "openai") });
     const result = await openai.images.generate({
       // dall-e-3 produces clean illustrations and respects "no text" instructions reasonably well.
       model: "dall-e-3",

@@ -1,10 +1,13 @@
-import { prisma, getOrCreateUser } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
+import { requireUser } from "@/lib/auth/requireUser";
+import { redirect } from "next/navigation";
 import { VocabularyContent, type VocabCardView } from "./VocabularyContent";
 
 export const dynamic = "force-dynamic";
 
 export default async function VocabularyPage() {
-  const user = await getOrCreateUser();
+  const user = await requireUser();
+  if (!user) redirect("/auth/login?next=/vocabulary");
   const [allCards, dueCount, totalCount] = await Promise.all([
     prisma.vocabCard.findMany({
       where: { userId: user.id },

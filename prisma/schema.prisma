@@ -12,17 +12,29 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// Singleton "me" user for the local-first phase.
+// Multi-tenant: `id` mirrors the Supabase auth user.id (UUID). Each authenticated
+// session resolves to its own row. The legacy singleton "me" row is migrated to
+// the user's Supabase id by the data-migration in `prisma/data-migrations/`.
 model User {
-  id            String              @id @default(cuid())
-  name          String              @default("Me")
-  cefrLevel     String              @default("B1")
-  createdAt     DateTime            @default(now())
-  conversations Conversation[]
-  vocabCards    VocabCard[]
-  achievements  LevelAchievement[]
-  wordStatuses  WordStatus[]
-  savedTexts    SavedText[]
+  id               String              @id
+  email            String?             @unique
+  name             String              @default("Me")
+  cefrLevel        String              @default("B1")
+  // BYOK API keys — encrypted at rest with AES-256-GCM. `*Iv` holds the
+  // per-key initialization vector (also base64). Both null until the user
+  // saves a key in Settings. When null, the AI routes fall back to the
+  // process env vars so Phase-1 keeps working without forcing a key entry.
+  anthropicKey     String?
+  anthropicKeyIv   String?
+  openaiKey        String?
+  openaiKeyIv      String?
+  keysUpdatedAt    DateTime?
+  createdAt        DateTime            @default(now())
+  conversations    Conversation[]
+  vocabCards       VocabCard[]
+  achievements     LevelAchievement[]
+  wordStatuses     WordStatus[]
+  savedTexts       SavedText[]
 }
 
 model Conversation {

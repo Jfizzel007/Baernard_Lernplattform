@@ -1,16 +1,23 @@
 import OpenAI from "openai";
 
-let client: OpenAI | null = null;
+const clientCache = new Map<string, OpenAI>();
 
-export function getOpenAIClient(): OpenAI {
-  if (client) return client;
-  const apiKey = process.env.OPENAI_API_KEY;
+export interface OpenAIClientOptions {
+  /** If provided, used instead of the OPENAI_API_KEY env var. */
+  apiKey?: string | null;
+}
+
+export function getOpenAIClient(opts?: OpenAIClientOptions): OpenAI {
+  const apiKey = opts?.apiKey ?? process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error(
-      "OPENAI_API_KEY is not set. Add it to .env.local — see .env.local.example."
+      "OPENAI_API_KEY is not set and no per-user key was supplied. Add a key in Settings or set the env var."
     );
   }
-  client = new OpenAI({ apiKey });
+  const cached = clientCache.get(apiKey);
+  if (cached) return cached;
+  const client = new OpenAI({ apiKey });
+  clientCache.set(apiKey, client);
   return client;
 }
 

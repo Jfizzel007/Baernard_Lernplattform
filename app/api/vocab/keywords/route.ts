@@ -3,6 +3,7 @@ import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
+import { getUserKey } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
 import {
   buildKeywordExtractorPrompt,
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
       ? user.cefrLevel
       : "B1";
 
-  const anthropic = getAnthropicClient();
+  const anthropic = getAnthropicClient({ apiKey: await getUserKey(user, "anthropic") });
   let suggestions: KeywordSuggestion[];
   try {
     const result = await anthropic.messages.create({

@@ -14,12 +14,23 @@ if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
 }
 
-export const SINGLETON_USER_ID = "me";
-
-export async function getOrCreateUser() {
+/**
+ * Resolve a Supabase auth user to its row in our `User` table. Creates the
+ * row on first sight (e.g. first sign-in after registration). The `id`
+ * mirrors the Supabase auth user.id (UUID) — we never generate our own.
+ *
+ * `email` is supplied for first-time creation so we can index by it; existing
+ * rows keep their stored email.
+ */
+export async function getOrCreateUser(userId: string, email?: string | null) {
   return prisma.user.upsert({
-    where: { id: SINGLETON_USER_ID },
+    where: { id: userId },
     update: {},
-    create: { id: SINGLETON_USER_ID, name: "Me", cefrLevel: "B1" },
+    create: {
+      id: userId,
+      email: email ?? null,
+      name: "Me",
+      cefrLevel: "B1",
+    },
   });
 }

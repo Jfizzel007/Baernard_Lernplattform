@@ -23,7 +23,7 @@ export async function requireUser() {
     data: { user: supaUser },
   } = await supabase.auth.getUser();
   if (!supaUser) return null;
-  return getOrCreateUser();
+  return getOrCreateUser(supaUser.id, supaUser.email);
 }
 
 /** Standard 401 response shape used by every gated API route. */
