@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { getOpenAIClient, TTS_MODEL, TTS_VOICE } from "@/lib/ai/openai";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
-import { getUserKey } from "@/lib/auth/userKeys";
+import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,8 +70,11 @@ export async function POST(req: NextRequest) {
       ? Math.max(0.5, Math.min(1.5, body.speed))
       : 1.0;
 
+  const openaiKey = await getUserKey(user, "openai");
+  if (!openaiKey) return missingKeyResponse("openai");
+
   try {
-    const openai = getOpenAIClient({ apiKey: await getUserKey(user, "openai") });
+    const openai = getOpenAIClient({ apiKey: openaiKey });
     const speech = await openai.audio.speech.create({
       model: TTS_MODEL,
       voice,

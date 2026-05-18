@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Nav } from "./Nav";
 import { DailyGoalsSidebar } from "./DailyGoalsSidebar";
 import { OnboardingLazy } from "./OnboardingLazy";
+import { ApiKeyBanner } from "./ApiKeyBanner";
 
 /**
  * Switches between the normal app layout (Nav + DailyGoals sidebar + main)
@@ -19,6 +20,10 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     return <main className="min-h-screen">{children}</main>;
   }
 
+  // Hide the global "missing keys" banner on the Settings page itself —
+  // that's exactly where the user goes to fix it.
+  const hideKeyBanner = pathname.startsWith("/settings");
+
   return (
     <>
       <Nav />
@@ -26,7 +31,12 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
         <aside className="hidden lg:block">
           <DailyGoalsSidebar />
         </aside>
-        <main className="min-w-0">{children}</main>
+        <main className="min-w-0">
+          {!hideKeyBanner && (
+            <ApiKeyBanner needs={["anthropic", "openai"]} className="mb-4" />
+          )}
+          {children}
+        </main>
       </div>
       <OnboardingLazy />
     </>

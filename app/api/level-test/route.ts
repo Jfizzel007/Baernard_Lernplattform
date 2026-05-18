@@ -4,7 +4,7 @@ import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { isCefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_MODEL } from "@/lib/ai/anthropic";
-import { getUserKey } from "@/lib/auth/userKeys";
+import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
 import {
   buildLevelTestGeneratorPrompt,
@@ -34,7 +34,9 @@ export async function POST(req: NextRequest) {
   }
   const level = body.level;
 
-  const anthropic = getAnthropicClient({ apiKey: await getUserKey(user, "anthropic") });
+  const anthropicKey = await getUserKey(user, "anthropic");
+  if (!anthropicKey) return missingKeyResponse("anthropic");
+  const anthropic = getAnthropicClient({ apiKey: anthropicKey });
   let content: LevelTestContent;
   try {
     // Use the strong model for test generation — quality matters here.

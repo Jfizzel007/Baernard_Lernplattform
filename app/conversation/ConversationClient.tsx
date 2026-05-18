@@ -12,7 +12,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useUserStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
-import { ApiKeyBanner } from "@/components/shared/ApiKeyBanner";
 import { CEFR_LEVEL_COLORS } from "@/lib/cefr";
 import { cn } from "@/lib/utils";
 import type { ParsedCorrection } from "@/lib/ai/prompts/correctionInstructions";
@@ -262,7 +261,15 @@ export default function ConversationClient() {
         });
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const raw = err instanceof Error ? err.message : String(err);
+      // Map BYOK-missing error codes to friendly i18n strings so the user
+      // sees "Anthropic-Schlüssel fehlt" instead of "missing_anthropic_key".
+      const message =
+        raw === "missing_anthropic_key"
+          ? t.apiKey.toastMissingAnthropic
+          : raw === "missing_openai_key"
+            ? t.apiKey.toastMissingOpenai
+            : raw;
       setError(message);
       // remove the optimistic assistant placeholder
       setMessages((prev) => {
@@ -343,7 +350,6 @@ export default function ConversationClient() {
       </div>
 
       <div className="flex flex-col gap-3 lg:h-[calc(100vh-7rem)]">
-        <ApiKeyBanner needs={["anthropic"]} />
         <div className="flex items-center justify-between rounded-lg border bg-card/50 px-4 py-2 text-sm">
           <div className="flex items-center gap-2">
             <MessageSquare className="h-4 w-4 text-muted-foreground" />

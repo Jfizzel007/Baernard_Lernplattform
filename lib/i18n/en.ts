@@ -901,10 +901,13 @@ const en: Dictionary = {
   },
   apiKey: {
     missingTitle: "API key missing",
-    missingAnthropic: "This feature needs an Anthropic key. Add it to `.env.local`.",
-    missingOpenai: "This feature needs an OpenAI key (for audio). Add it to `.env.local`.",
-    missingBoth: "Both API keys are missing (Anthropic + OpenAI). Add them to `.env.local`.",
-    howTo: "Sample file: `.env.local.example`. Restart the server after saving.",
+    missingAnthropic: "This feature needs an Anthropic key. Add it in Settings → API keys.",
+    missingOpenai: "This feature needs an OpenAI key (for audio). Add it in Settings → API keys.",
+    missingBoth: "Both API keys are missing (Anthropic + OpenAI). Add them in Settings → API keys.",
+    howTo: "Step-by-step help is inside Settings under \"Where do I get keys?\".",
+    cta: "Go to Settings",
+    toastMissingAnthropic: "Anthropic key missing — add it in Settings.",
+    toastMissingOpenai: "OpenAI key missing — add it in Settings.",
   },
   mistakes: {
     title: "Mistake patterns",

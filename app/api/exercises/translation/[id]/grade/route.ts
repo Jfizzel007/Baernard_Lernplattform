@@ -4,7 +4,7 @@ import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
-import { getUserKey } from "@/lib/auth/userKeys";
+import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
 import {
   buildTranslationGrader,
@@ -55,7 +55,9 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
 
   const level: CefrLevel = isCefrLevel(exercise.cefrLevel) ? exercise.cefrLevel : "A2";
 
-  const anthropic = getAnthropicClient({ apiKey: await getUserKey(user, "anthropic") });
+  const anthropicKey = await getUserKey(user, "anthropic");
+  if (!anthropicKey) return missingKeyResponse("anthropic");
+  const anthropic = getAnthropicClient({ apiKey: anthropicKey });
   let grade: TranslationGradeResult;
   try {
     const result = await anthropic.messages.create({

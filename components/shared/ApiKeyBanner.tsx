@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, X } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, X, KeyRound } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -17,16 +18,21 @@ interface Props {
   className?: string;
 }
 
+/**
+ * Renders an amber dismissible banner above a page when the signed-in user
+ * is missing an API key the page needs. Hits /api/user/keys/status so it
+ * reflects what the user has actually saved — strict BYOK, not env vars.
+ */
 export function ApiKeyBanner({ needs, className }: Props) {
   const t = useT();
   const [status, setStatus] = useState<Status | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    fetch("/api/status")
-      .then((r) => r.json())
-      .then((s) => setStatus(s as Status))
-      .catch(() => setStatus({ anthropic: true, openai: true }));
+    fetch("/api/user/keys/status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => setStatus(s ? { anthropic: !!s.anthropic, openai: !!s.openai } : null))
+      .catch(() => setStatus(null));
   }, []);
 
   if (!status || dismissed) return null;
@@ -42,7 +48,7 @@ export function ApiKeyBanner({ needs, className }: Props) {
     >
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-        <div className="flex-1 space-y-1">
+        <div className="flex-1 space-y-1.5">
           <div className="font-semibold text-amber-900 dark:text-amber-200">
             {t.apiKey.missingTitle}
           </div>
@@ -53,9 +59,13 @@ export function ApiKeyBanner({ needs, className }: Props) {
                 ? t.apiKey.missingAnthropic
                 : t.apiKey.missingOpenai}
           </p>
-          <p className="text-xs text-amber-900/80 dark:text-amber-200/80">
-            {t.apiKey.howTo}
-          </p>
+          <Link
+            href="/settings#keys"
+            className="inline-flex items-center gap-1 rounded-md bg-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-500/30 dark:text-amber-100"
+          >
+            <KeyRound className="h-3 w-3" />
+            {t.apiKey.cta}
+          </Link>
         </div>
         <button
           onClick={() => setDismissed(true)}

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { getOpenAIClient, WHISPER_MODEL } from "@/lib/ai/openai";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
-import { getUserKey } from "@/lib/auth/userKeys";
+import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,8 +35,11 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "File must be audio/*" }, { status: 415 });
   }
 
+  const openaiKey = await getUserKey(user, "openai");
+  if (!openaiKey) return missingKeyResponse("openai");
+
   try {
-    const openai = getOpenAIClient({ apiKey: await getUserKey(user, "openai") });
+    const openai = getOpenAIClient({ apiKey: openaiKey });
     const result = await openai.audio.transcriptions.create({
       model: WHISPER_MODEL,
       file,

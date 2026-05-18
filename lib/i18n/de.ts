@@ -904,10 +904,14 @@ const de = {
   },
   apiKey: {
     missingTitle: "API-Schlüssel fehlt",
-    missingAnthropic: "Diese Funktion braucht einen Anthropic-Key. Trag ihn in `.env.local` ein.",
-    missingOpenai: "Diese Funktion braucht einen OpenAI-Key (für Audio). Trag ihn in `.env.local` ein.",
-    missingBoth: "Es fehlen beide API-Schlüssel (Anthropic + OpenAI). Trag sie in `.env.local` ein.",
-    howTo: "Beispieldatei: `.env.local.example`. Nach dem Speichern Server neu starten.",
+    missingAnthropic: "Diese Funktion braucht einen Anthropic-Schlüssel. Trage ihn unter Einstellungen → API-Schlüssel ein.",
+    missingOpenai: "Diese Funktion braucht einen OpenAI-Schlüssel (für Audio). Trage ihn unter Einstellungen → API-Schlüssel ein.",
+    missingBoth: "Es fehlen beide API-Schlüssel (Anthropic + OpenAI). Trage sie unter Einstellungen → API-Schlüssel ein.",
+    howTo: "Anleitung steht direkt in den Einstellungen unter „Wie hole ich mir Schlüssel?“.",
+    cta: "Zu den Einstellungen",
+    // Toast titles shown when an AI request fails because the user hasn't saved a key.
+    toastMissingAnthropic: "Anthropic-Schlüssel fehlt — bitte in Einstellungen eintragen.",
+    toastMissingOpenai: "OpenAI-Schlüssel fehlt — bitte in Einstellungen eintragen.",
   },
   mistakes: {
     title: "Fehlermuster",

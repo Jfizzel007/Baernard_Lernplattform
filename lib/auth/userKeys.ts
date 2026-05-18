@@ -4,12 +4,14 @@ import { decrypt, encrypt } from "./encryption";
 export type ProviderKey = "anthropic" | "openai";
 
 /**
- * Resolves a user's API key for a given provider:
- *   1. If the user has stored their own key in Settings, decrypt + return it.
- *   2. Otherwise fall back to the process env var (Phase-1 BYOK transition —
- *      lets the user keep working until he saves his keys in Settings).
- *   3. Return null if neither is set; the route handler turns that into a
- *      400 `missing_xxx_key` response so the UI can prompt the user.
+ * Resolves a user's API key for a given provider. Strict BYOK: only returns
+ * a key when the user has stored one in Settings. Returns null otherwise — the
+ * route handler turns that into a 400 `missing_xxx_key` response and the UI
+ * shows a "Trage deinen Key in Settings ein" prompt.
+ *
+ * The env-var fallback that existed during Phase-1 was removed once the user
+ * entered his own keys; we never want a misconfigured DB to silently bill
+ * the platform owner's account.
  */
 export async function getUserKey(
   user: { id: string },
@@ -32,14 +34,21 @@ export async function getUserKey(
     try {
       return decrypt({ ciphertext, iv });
     } catch {
-      // Stored key is corrupt or the master secret rotated — fall through.
+      // Stored key is corrupt or the master secret rotated — surface as null.
     }
   }
 
-  // Env fallback (Phase-1 transition). Phase-2 with strict BYOK should remove
-  // this and the routes should respond with missing_*_key instead.
-  if (provider === "anthropic") return process.env.ANTHROPIC_API_KEY ?? null;
-  return process.env.OPENAI_API_KEY ?? null;
+  return null;
+}
+
+/**
+ * Standard 400 response when a route needs a provider key the user hasn't
+ * saved yet. Error codes are stable strings the frontend keys off to render
+ * a "go to Settings" prompt.
+ */
+export function missingKeyResponse(provider: ProviderKey): Response {
+  const code = provider === "anthropic" ? "missing_anthropic_key" : "missing_openai_key";
+  return Response.json({ error: code }, { status: 400 });
 }
 
 /** Persist (or clear) a user's API key for a provider. */
