@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import {
   Sparkles,
   MessageSquare,
@@ -47,7 +48,16 @@ export function LandingPage() {
       <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
           <Link href="/" className="flex items-center gap-2 text-base font-semibold">
-            <Sparkles className="h-5 w-5 text-primary" />
+            <span className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border/40 bg-card shadow-sm">
+              <Image
+                src="/mascot/bear-logo.png"
+                alt=""
+                width={72}
+                height={72}
+                className="h-full w-full object-cover"
+                priority
+              />
+            </span>
             <span className="brand-gradient">Bärnard</span>
           </Link>
           <div className="ml-auto flex items-center gap-2">
@@ -77,30 +87,49 @@ export function LandingPage() {
           }}
         />
         <div className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium uppercase tracking-wider text-primary">
-            <Sparkles className="h-3.5 w-3.5" />
-            {t.landing.hero.badge}
+          <div className="grid items-center gap-10 lg:grid-cols-[1fr_360px]">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium uppercase tracking-wider text-primary">
+                <Sparkles className="h-3.5 w-3.5" />
+                {t.landing.hero.badge}
+              </div>
+              <h1 className="mt-5 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+                {t.landing.hero.headlineLead}{" "}
+                <span className="brand-gradient">{t.landing.hero.headlineHighlight}</span>{" "}
+                {t.landing.hero.headlineTrail}
+              </h1>
+              <p className="mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
+                {t.landing.hero.subline}
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Button asChild size="lg" className="btn-glow">
+                  <Link href="/auth/signup">
+                    {t.landing.hero.ctaPrimary}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link href="/auth/login">{t.landing.hero.ctaSecondary}</Link>
+                </Button>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">{t.landing.hero.legal}</p>
+            </div>
+            {/* Hero mascot — shown on lg+ only. The image already has its own
+                light backdrop, so we wrap it in a card-toned tile so it reads
+                as an intentional sticker across all themes. */}
+            <div className="hidden lg:block">
+              <div className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-3xl border border-border/40 bg-card/70 shadow-xl">
+                <Image
+                  src="/mascot/bear-thumbs-up.jpg"
+                  alt=""
+                  fill
+                  sizes="360px"
+                  className="object-contain p-3"
+                  priority
+                />
+              </div>
+            </div>
           </div>
-          <h1 className="mt-5 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-            {t.landing.hero.headlineLead}{" "}
-            <span className="brand-gradient">{t.landing.hero.headlineHighlight}</span>{" "}
-            {t.landing.hero.headlineTrail}
-          </h1>
-          <p className="mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
-            {t.landing.hero.subline}
-          </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Button asChild size="lg" className="btn-glow">
-              <Link href="/auth/signup">
-                {t.landing.hero.ctaPrimary}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/auth/login">{t.landing.hero.ctaSecondary}</Link>
-            </Button>
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">{t.landing.hero.legal}</p>
         </div>
       </section>
 

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Sparkles, Settings, LogOut, User as UserIcon } from "lucide-react";
+import { Settings, LogOut, User as UserIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
@@ -29,7 +30,16 @@ export function Nav() {
           href="/"
           className="flex items-center gap-2 text-base font-semibold tracking-tight"
         >
-          <Sparkles className="h-5 w-5 text-primary" />
+          <span className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-border/40 bg-card shadow-sm">
+            <Image
+              src="/mascot/bear-logo.png"
+              alt=""
+              width={64}
+              height={64}
+              className="h-full w-full object-cover"
+              priority
+            />
+          </span>
           <span className="brand-gradient">Bärnard</span>
         </Link>
         <nav className="flex items-center gap-1 text-sm">

@@ -50,3 +50,6 @@ prisma/dev.db-journal
 # Private working notes — kept on disk but never published
 /ideen/
 /fluentpath_claude_code_setup.md
+
+# Source mascot artwork — only the optimized copies in /public/mascot/ ship
+/Lernplatform_bilder/
