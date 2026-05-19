@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { AppChrome } from "@/components/shared/AppChrome";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Bärnard — English at your level",
@@ -36,11 +37,19 @@ const NO_FLASH_THEME = `
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Resolve auth once at the layout level. AppChrome needs this to decide
+  // whether `/` is the bare-layout landing page (anonymous) or the
+  // wrapped-in-chrome dashboard (signed-in user).
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   return (
     <html lang="en" data-theme="cyberpunk" className="dark" suppressHydrationWarning>
       <head>
@@ -48,7 +57,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-background font-sans">
         <ToastProvider>
-          <AppChrome>{children}</AppChrome>
+          <AppChrome signedIn={!!user}>{children}</AppChrome>
         </ToastProvider>
       </body>
     </html>

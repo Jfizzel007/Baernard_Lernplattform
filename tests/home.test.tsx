@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import HomePage from "@/app/page";
+import { HomeDashboard } from "@/components/shared/HomeDashboard";
 import { useUserStore } from "@/lib/store";
 import { ToastProvider } from "@/components/ui/toast";
 
@@ -13,12 +13,12 @@ vi.mock("next/link", () => ({
 function renderHome() {
   return render(
     <ToastProvider>
-      <HomePage />
+      <HomeDashboard />
     </ToastProvider>
   );
 }
 
-describe("HomePage", () => {
+describe("HomeDashboard", () => {
   beforeEach(() => {
     // Reset store between tests so language assertions are deterministic.
     useUserStore.setState({ language: "de", hydrated: true });

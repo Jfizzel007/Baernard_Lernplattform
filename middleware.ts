@@ -45,11 +45,15 @@ export async function middleware(req: NextRequest) {
 
   const url = req.nextUrl;
   const isAuthRoute = url.pathname.startsWith("/auth");
+  // The root `/` is public — it renders a marketing landing page for
+  // anonymous visitors. The page component itself decides whether to show
+  // landing or the signed-in dashboard.
+  const isPublicRoot = url.pathname === "/";
 
-  if (!user && !isAuthRoute) {
+  if (!user && !isAuthRoute && !isPublicRoot) {
     const loginUrl = new URL("/auth/login", req.url);
     // Remember where the user wanted to go so we can bounce back after login.
-    if (url.pathname !== "/") loginUrl.searchParams.set("next", url.pathname);
+    loginUrl.searchParams.set("next", url.pathname);
     return NextResponse.redirect(loginUrl);
   }
 

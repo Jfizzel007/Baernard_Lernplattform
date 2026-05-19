@@ -171,6 +171,77 @@ const en: Dictionary = {
     signOut: "Sign out",
     signingOut: "Signing out…",
   },
+  landing: {
+    nav: {
+      signIn: "Sign in",
+      signUp: "Get started free",
+    },
+    hero: {
+      badge: "Your personal English coach",
+      headlineLead: "Learn English,",
+      headlineHighlight: "at your level,",
+      headlineTrail: "every day.",
+      subline:
+        "Bärnard is your personal AI coach for English — conversation, spaced-repetition vocab, reader and speaking practice. All at your CEFR level, all in one place.",
+      ctaPrimary: "Get started free",
+      ctaSecondary: "I already have an account",
+      legal:
+        "Bring your own Anthropic and OpenAI keys. We don't store payment details.",
+    },
+    features: {
+      headline: "Six training modes, one clear plan.",
+      subline:
+        "Each mode targets a different language skill. Together they cover everything you need to actually get better.",
+      conversation: {
+        title: "Chat with Claude",
+        body: "Free chat or roleplay at your CEFR level. Mistakes get gentle, structured corrections.",
+      },
+      vocab: {
+        title: "FSRS vocabulary",
+        body: "Save words from chat and review with Anki-grade spaced repetition. Cambridge word lists included.",
+      },
+      reader: {
+        title: "Reader",
+        body: "Import English texts. Mark words as known or learning — the reader tracks everything and drills targeted.",
+      },
+      audio: {
+        title: "Audio mode",
+        body: "Hands-free learning. Cards are read out — perfect for commuting, sport, or cooking.",
+      },
+      speaking: {
+        title: "Speaking practice",
+        body: "Whisper transcribes you, the AI scores pronunciation, and the voice journal coaches your free speech.",
+      },
+      lessons: {
+        title: "Lessons & level tests",
+        body: "Cloze, listening, writing, translation, grammar. Plus an official level test with an 80% pass threshold.",
+      },
+    },
+    byok: {
+      badge: "BYOK · Bring Your Own Keys",
+      headline: "Your keys, your costs, your control.",
+      body:
+        "Bärnard uses no central keys and no markup. You add your own Anthropic and OpenAI keys to your account and pay the providers directly — typically 1–3 cents per conversation.",
+      point1: {
+        title: "Stored securely",
+        body: "Keys are encrypted (AES-256-GCM) in the database. Never in the browser, never in the code.",
+      },
+      point2: {
+        title: "Full transparency",
+        body: "See real costs in your Anthropic/OpenAI dashboard. No hidden markup, no subscriptions.",
+      },
+      point3: {
+        title: "Deletable anytime",
+        body: "Remove keys with one click from settings — or revoke them directly at the provider.",
+      },
+    },
+    finalCta: {
+      headline: "Ready to finally move your English forward?",
+      body:
+        "Create your account, add your keys, and start with the quick test that sets your level. Takes less than 5 minutes.",
+      button: "Get started free",
+    },
+  },
   errors: {
     title: "Something went wrong",
     body: "This page hit an error. You can try again or head back to the home screen.",

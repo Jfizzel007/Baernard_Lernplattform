@@ -12,9 +12,19 @@ import { ApiKeyBanner } from "./ApiKeyBanner";
  * Client Component so we can react to client-side navigation without paying
  * for a route-group refactor.
  */
-export function AppChrome({ children }: { children: React.ReactNode }) {
+interface Props {
+  children: React.ReactNode;
+  /** From the root layout — true when an authenticated session is present. */
+  signedIn: boolean;
+}
+
+export function AppChrome({ children, signedIn }: Props) {
   const pathname = usePathname();
-  const bare = pathname.startsWith("/auth");
+  // Bare layout (no Nav, no DailyGoals sidebar):
+  //   - /auth/* (login, signup, reset, callback, update-password)
+  //   - "/" when the visitor isn't signed in (landing page brings its own
+  //     top bar + footer; we don't want the dashboard Nav layered on top).
+  const bare = pathname.startsWith("/auth") || (pathname === "/" && !signedIn);
 
   if (bare) {
     return <main className="min-h-screen">{children}</main>;

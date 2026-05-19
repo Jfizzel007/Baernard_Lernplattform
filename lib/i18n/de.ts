@@ -168,6 +168,77 @@ const de = {
     signOut: "Abmelden",
     signingOut: "Melde ab…",
   },
+  landing: {
+    nav: {
+      signIn: "Anmelden",
+      signUp: "Kostenlos starten",
+    },
+    hero: {
+      badge: "Persönlicher Englisch-Coach",
+      headlineLead: "Englisch lernen,",
+      headlineHighlight: "auf deinem Niveau,",
+      headlineTrail: "jeden Tag.",
+      subline:
+        "Bärnard ist dein persönlicher KI-Coach für Englisch — Unterhaltung, Vokabeln mit Spaced-Repetition, Reader und Sprechtraining. Alles auf deinem CEFR-Niveau, alles an einem Ort.",
+      ctaPrimary: "Kostenlos loslegen",
+      ctaSecondary: "Ich habe schon ein Konto",
+      legal:
+        "Du bringst deine eigenen Anthropic- und OpenAI-Schlüssel mit. Wir speichern keine Zahlungsdaten.",
+    },
+    features: {
+      headline: "Sechs Trainings-Modi, ein klarer Plan.",
+      subline:
+        "Jeder Modus zielt auf eine andere Sprach-Fähigkeit. Zusammen decken sie alles ab, was du brauchst, um wirklich besser zu werden.",
+      conversation: {
+        title: "Unterhaltung mit Claude",
+        body: "Chatte frei oder im Rollenspiel auf deinem CEFR-Niveau. Korrekturen kommen freundlich und strukturiert.",
+      },
+      vocab: {
+        title: "Vokabeln mit FSRS",
+        body: "Speichere Wörter aus dem Chat und übe sie mit Anki-bewährter Spaced-Repetition. Inkl. Cambridge-Wortlisten.",
+      },
+      reader: {
+        title: "Reader",
+        body: "Importiere englische Texte. Markiere Wörter als bekannt oder lernend — der Reader merkt sich alles und drillt gezielt.",
+      },
+      audio: {
+        title: "Audio-Modus",
+        body: "Hände-frei lernen. Karten werden vorgelesen — perfekt für Pendeln, Sport oder Kochen.",
+      },
+      speaking: {
+        title: "Sprech-Training",
+        body: "Whisper transkribiert deine Sprache, die KI bewertet Aussprache und Sprech-Tagebuch coacht freies Reden.",
+      },
+      lessons: {
+        title: "Lektionen & Niveau-Tests",
+        body: "Lückentexte, Hörverstehen, Schreiben, Übersetzungen, Grammatik. Plus offizieller Niveau-Test mit 80%-Hürde.",
+      },
+    },
+    byok: {
+      badge: "BYOK · Bring Your Own Keys",
+      headline: "Deine Schlüssel, deine Kosten, deine Kontrolle.",
+      body:
+        "Bärnard nutzt keine zentralen Schlüssel und keinen Aufschlag. Du legst deine Anthropic- und OpenAI-Schlüssel im Konto an und zahlst direkt an die Anbieter — typisch 1–3 Cent pro Konversation.",
+      point1: {
+        title: "Sicher gespeichert",
+        body: "Schlüssel werden verschlüsselt (AES-256-GCM) in der Datenbank abgelegt. Niemals im Browser, niemals im Code.",
+      },
+      point2: {
+        title: "Volle Transparenz",
+        body: "Echte Kosten siehst du im Anthropic/OpenAI-Dashboard. Keine versteckten Aufschläge, keine Abos.",
+      },
+      point3: {
+        title: "Jederzeit löschbar",
+        body: "Schlüssel lassen sich mit einem Klick aus den Einstellungen entfernen — oder direkt beim Anbieter widerrufen.",
+      },
+    },
+    finalCta: {
+      headline: "Bereit, dein Englisch endlich nach vorne zu bringen?",
+      body:
+        "Erstell dein Konto, leg deine Schlüssel an und starte mit dem Schnell-Test, der dein Niveau bestimmt. Dauert keine 5 Minuten.",
+      button: "Jetzt kostenlos starten",
+    },
+  },
   errors: {
     title: "Etwas ist schiefgelaufen",
     body: "Diese Seite hat einen Fehler. Du kannst es erneut versuchen oder zurück zur Startseite gehen.",
