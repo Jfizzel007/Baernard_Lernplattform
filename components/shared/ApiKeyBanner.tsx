@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, X, KeyRound } from "lucide-react";
+import Image from "next/image";
+import { X, KeyRound } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -46,8 +47,17 @@ export function ApiKeyBanner({ needs, className }: Props) {
         className
       )}
     >
-      <div className="flex items-start gap-2">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      <div className="flex items-start gap-3">
+        {/* Worried bear — soft warning, not alarming. */}
+        <div className="relative h-12 w-12 shrink-0">
+          <Image
+            src="/mascot/bear-worried.png"
+            alt=""
+            fill
+            sizes="48px"
+            className="object-contain"
+          />
+        </div>
         <div className="flex-1 space-y-1.5">
           <div className="font-semibold text-amber-900 dark:text-amber-200">
             {t.apiKey.missingTitle}

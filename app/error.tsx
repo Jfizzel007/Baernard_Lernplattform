@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle, RefreshCw, Home } from "lucide-react";
+import Image from "next/image";
+import { RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 
@@ -28,8 +29,15 @@ export default function RouteError({
   return (
     <div className="grid min-h-[60vh] place-items-center">
       <div className="max-w-md rounded-2xl border bg-card p-6 text-center shadow-sm">
-        <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-destructive/10 text-destructive">
-          <AlertTriangle className="h-6 w-6" />
+        {/* Confused bear — softens the "something exploded" moment. */}
+        <div className="relative mx-auto h-28 w-28">
+          <Image
+            src="/mascot/bear-confused.png"
+            alt=""
+            fill
+            sizes="112px"
+            className="object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.18)]"
+          />
         </div>
         <h1 className="mt-4 text-lg font-semibold">{t.errors.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t.errors.body}</p>

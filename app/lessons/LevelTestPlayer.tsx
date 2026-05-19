@@ -453,7 +453,7 @@ export function LevelTestPlayer({ onBack, onDrillWeaknesses }: Props) {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {passedThisRun && (
+            {passedThisRun ? (
               <div className="flex items-center gap-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-200">
                 {/* Excited bear with arms up — earned this celebration. */}
                 <div className="relative hidden h-24 w-24 shrink-0 sm:block">
@@ -474,6 +474,25 @@ export function LevelTestPlayer({ onBack, onDrillWeaknesses }: Props) {
                       {t.levelTest.nextLevelHint(next)}
                     </div>
                   )}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-4 rounded-lg border border-rose-400/30 bg-rose-500/5 p-3 text-sm text-rose-700 dark:text-rose-200">
+                {/* Sad bear — empathetic, never blaming. */}
+                <div className="relative hidden h-24 w-24 shrink-0 sm:block">
+                  <Image
+                    src="/mascot/bear-sad.png"
+                    alt=""
+                    fill
+                    sizes="96px"
+                    className="object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.18)]"
+                  />
+                </div>
+                <div className="flex-1">
+                  <div className="font-semibold">{t.levelTest.failed}</div>
+                  <div className="mt-0.5 text-xs opacity-80">
+                    {t.levelTest.threshold(test.content.passThreshold)}
+                  </div>
                 </div>
               </div>
             )}

@@ -161,7 +161,7 @@ export function ReaderLibrary() {
         </Card>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={BookOpen}
+          mascot="bear-surprised"
           title={t.reader.emptyTitle}
           description={t.reader.emptyDesc}
           primaryCta={{

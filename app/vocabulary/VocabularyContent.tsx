@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { BookOpen, Sparkles, Pencil, Trash2, Search, Library } from "lucide-react";
+import { Sparkles, Pencil, Trash2, Search, Library } from "lucide-react";
 import { CEFR_LEVELS, CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
 import { cn, formatRelative } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
@@ -132,7 +132,7 @@ export function VocabularyContent({
 
       {cards.length === 0 ? (
         <EmptyState
-          icon={BookOpen}
+          mascot="bear-surprised"
           title={t.vocabulary.emptyTitle}
           description={t.vocabulary.emptyDesc}
           primaryCta={{

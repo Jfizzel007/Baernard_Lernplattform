@@ -116,9 +116,22 @@ export default function ReviewClient() {
         </header>
         <Card className="neon-card">
           <CardHeader>
-            <Sparkles className="h-5 w-5 text-primary" />
-            <CardTitle className="mt-2">{t.review.allCaughtUp}</CardTitle>
-            <CardDescription>{t.review.allCaughtUpDesc}</CardDescription>
+            <div className="flex items-start gap-4">
+              {/* Bored bear — nothing to review, the bear is taking a break too. */}
+              <div className="relative hidden h-20 w-20 shrink-0 sm:block">
+                <Image
+                  src="/mascot/bear-bored.png"
+                  alt=""
+                  fill
+                  sizes="80px"
+                  className="object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.18)]"
+                />
+              </div>
+              <div className="flex-1">
+                <CardTitle className="mt-2">{t.review.allCaughtUp}</CardTitle>
+                <CardDescription>{t.review.allCaughtUpDesc}</CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="flex gap-2">
             <Button asChild variant="outline">

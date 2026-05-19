@@ -31,6 +31,12 @@ const INPUTS = [
   { match: "Grin", dst: "bear-happy.png" },
   { match: "lachend, herzlich", dst: "bear-laughing.png" },
   { match: "aufgeregt begeistert", dst: "bear-excited.png" },
+  { match: "Comic", dst: "bear-surprised.png" },
+  { match: "cool selbstbewusst", dst: "bear-cool.png" },
+  { match: "gelangweilt", dst: "bear-bored.png" },
+  { match: "traurig", dst: "bear-sad.png" },
+  { match: "verwirrt", dst: "bear-confused.png" },
+  { match: "erschrocken", dst: "bear-worried.png" },
 ];
 
 // Resolve each INPUTS entry to a concrete source filename by scanning

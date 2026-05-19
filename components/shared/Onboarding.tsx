@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, Sparkles, MessageSquare, BookOpen, GraduationCap, Check, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -130,18 +131,34 @@ export function Onboarding() {
 
         <CardContent className="space-y-4">
           {step === "welcome" && (
-            <ul className="space-y-2 text-sm">
-              {[
-                { icon: MessageSquare, text: t.onboarding.featureChat },
-                { icon: BookOpen, text: t.onboarding.featureVocab },
-                { icon: GraduationCap, text: t.onboarding.featureTest },
-              ].map((f, i) => (
-                <li key={i} className="flex items-center gap-2 rounded-md border bg-card/40 p-2">
-                  <f.icon className="h-4 w-4 text-primary" />
-                  <span>{f.text}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-3">
+              {/* Cool bear introducing himself — only shows in the welcome
+                  step, so it's a single "Hi, I'm your coach" moment. */}
+              <div className="flex justify-center">
+                <div className="relative h-32 w-32">
+                  <Image
+                    src="/mascot/bear-cool.png"
+                    alt=""
+                    fill
+                    sizes="128px"
+                    className="object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.18)]"
+                    priority
+                  />
+                </div>
+              </div>
+              <ul className="space-y-2 text-sm">
+                {[
+                  { icon: MessageSquare, text: t.onboarding.featureChat },
+                  { icon: BookOpen, text: t.onboarding.featureVocab },
+                  { icon: GraduationCap, text: t.onboarding.featureTest },
+                ].map((f, i) => (
+                  <li key={i} className="flex items-center gap-2 rounded-md border bg-card/40 p-2">
+                    <f.icon className="h-4 w-4 text-primary" />
+                    <span>{f.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {step === "level" && levelMode === "choose" && (
