@@ -11,7 +11,9 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 
-const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
+const HCAPTCHA_SITE_KEY =
+  process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY ??
+  "10000000-ffff-ffff-ffff-000000000001";
 
 function ResetInner() {
   const t = useT();

@@ -12,10 +12,13 @@ import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-// The hCaptcha site key is public — Supabase verifies the resulting token
-// server-side against the matching secret. Env-driven so we can swap site
-// keys per environment without code changes.
-const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
+// The hCaptcha site key is public by design — it ends up in the rendered
+// HTML attribute either way. Env var wins so the key can be rotated without
+// a code change; the literal is a fallback so a missing env doesn't break
+// auth entirely (the actual security boundary is the secret in Supabase).
+const HCAPTCHA_SITE_KEY =
+  process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY ??
+  "10000000-ffff-ffff-ffff-000000000001";
 
 type Mode = "password" | "magic";
 
