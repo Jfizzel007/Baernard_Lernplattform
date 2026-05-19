@@ -53,3 +53,8 @@ prisma/dev.db-journal
 
 # Source mascot artwork — only the optimized copies in /public/mascot/ ship
 /Lernplatform_bilder/
+
+# Source vocab PDFs + intermediate JSON — only the generated TypeScript
+# wordlists (lib/vocab-sets/auto/*) ship in the repo.
+/lernplatform_pdfs/
+/data/sources/

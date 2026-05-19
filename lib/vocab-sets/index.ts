@@ -4,6 +4,7 @@ import { B1_SET } from "./b1";
 import { B2_SET } from "./b2";
 import { C1_SET } from "./c1";
 import { C2_SET } from "./c2";
+import { B1_AUTO_SET } from "./auto/b1";
 import { FALSE_FRIENDS_SET } from "./falseFriends";
 import { TOPIC_PACKS } from "./topicPacks";
 import { CAMBRIDGE_SETS } from "./cambridge";
@@ -12,7 +13,8 @@ import type { CuratedSet } from "./a1";
 export type { CuratedSet, CuratedWord, CuratedSetSource } from "./a1";
 
 // Display order: Cambridge YLE official sets first (Pre-A1 → A2),
-// then our curated CEFR ladder, false-friends and topic packs.
+// then our small curated CEFR ladder, then the big auto-generated
+// Cambridge/Oxford sets (B1 today, B2 next), false-friends, topic packs.
 const ALL_SETS: CuratedSet[] = [
   ...CAMBRIDGE_SETS,
   A1_SET,
@@ -21,6 +23,7 @@ const ALL_SETS: CuratedSet[] = [
   B2_SET,
   C1_SET,
   C2_SET,
+  B1_AUTO_SET,
   FALSE_FRIENDS_SET,
   ...TOPIC_PACKS,
 ];
