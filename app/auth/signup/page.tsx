@@ -1,14 +1,17 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useRef, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Sparkles, Loader2, AlertTriangle, Check, UserPlus } from "lucide-react";
+import HCaptcha from "@hcaptcha/react-hcaptcha";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
+
+const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
 function SignupInner() {
   const t = useT();
@@ -18,6 +21,8 @@ function SignupInner() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<HCaptcha>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +38,7 @@ function SignupInner() {
       setError(t.auth.passwordMismatch);
       return;
     }
+    if (HCAPTCHA_SITE_KEY && !captchaToken) return;
     setSending(true);
     try {
       const supabase = createClient();
@@ -43,12 +49,15 @@ function SignupInner() {
           // After confirmation, Supabase will redirect through /auth/callback
           // which already handles the code→session exchange.
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+          captchaToken: captchaToken ?? undefined,
         },
       });
       if (err) throw err;
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.auth.signupFailed);
+      captchaRef.current?.resetCaptcha();
+      setCaptchaToken(null);
     } finally {
       setSending(false);
     }
@@ -113,9 +122,27 @@ function SignupInner() {
                   aria-label={t.auth.passwordConfirmLabel}
                 />
               </label>
+              {HCAPTCHA_SITE_KEY && (
+                <div className="flex justify-center">
+                  <HCaptcha
+                    ref={captchaRef}
+                    sitekey={HCAPTCHA_SITE_KEY}
+                    onVerify={(token) => setCaptchaToken(token)}
+                    onExpire={() => setCaptchaToken(null)}
+                    theme="dark"
+                  />
+                </div>
+              )}
               <Button
                 type="submit"
-                disabled={sending || !email.trim() || !password || !confirm}
+                disabled={
+                  sending ||
+                  !email.trim() ||
+                  !password ||
+                  !confirm ||
+                  (HCAPTCHA_SITE_KEY && !captchaToken) ||
+                  undefined
+                }
                 className="w-full"
               >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}

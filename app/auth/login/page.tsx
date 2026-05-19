@@ -1,15 +1,21 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useRef, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Sparkles, Mail, Loader2, AlertTriangle, Check, KeyRound } from "lucide-react";
+import HCaptcha from "@hcaptcha/react-hcaptcha";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+// The hCaptcha site key is public — Supabase verifies the resulting token
+// server-side against the matching secret. Env-driven so we can swap site
+// keys per environment without code changes.
+const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
 type Mode = "password" | "magic";
 
@@ -23,15 +29,24 @@ function LoginInner() {
   const [mode, setMode] = useState<Mode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<HCaptcha>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(
     initialError === "link_invalid" ? t.auth.linkInvalid : null
   );
 
+  // hCaptcha tokens are single-use — reset the widget after every submit
+  // (success or failure) so the user can try again.
+  const resetCaptcha = () => {
+    captchaRef.current?.resetCaptcha();
+    setCaptchaToken(null);
+  };
+
   const signInPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password) return;
+    if (!email.trim() || !password || !captchaToken) return;
     setSending(true);
     setError(null);
     try {
@@ -39,14 +54,14 @@ function LoginInner() {
       const { error: err } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
+        options: { captchaToken },
       });
       if (err) throw err;
-      // Session cookie is now set client-side; ask the server to refresh and
-      // bounce to the requested page.
       router.replace(next);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : t.auth.loginFailed);
+      resetCaptcha();
     } finally {
       setSending(false);
     }
@@ -54,7 +69,7 @@ function LoginInner() {
 
   const sendMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (!email.trim() || !captchaToken) return;
     setSending(true);
     setError(null);
     try {
@@ -63,12 +78,14 @@ function LoginInner() {
         email: email.trim(),
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+          captchaToken,
         },
       });
       if (err) throw err;
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.auth.sendFailed);
+      resetCaptcha();
     } finally {
       setSending(false);
     }
@@ -143,7 +160,22 @@ function LoginInner() {
                   aria-label={t.auth.passwordLabel}
                 />
               </label>
-              <Button type="submit" disabled={sending || !email.trim() || !password} className="w-full">
+              {HCAPTCHA_SITE_KEY && (
+                <div className="flex justify-center">
+                  <HCaptcha
+                    ref={captchaRef}
+                    sitekey={HCAPTCHA_SITE_KEY}
+                    onVerify={(token) => setCaptchaToken(token)}
+                    onExpire={() => setCaptchaToken(null)}
+                    theme="dark"
+                  />
+                </div>
+              )}
+              <Button
+                type="submit"
+                disabled={sending || !email.trim() || !password || (HCAPTCHA_SITE_KEY && !captchaToken) || undefined}
+                className="w-full"
+              >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
                 {t.auth.loginSubmit}
               </Button>
@@ -183,7 +215,22 @@ function LoginInner() {
                   aria-label={t.auth.emailLabel}
                 />
               </label>
-              <Button type="submit" disabled={sending || !email.trim()} className="w-full">
+              {HCAPTCHA_SITE_KEY && (
+                <div className="flex justify-center">
+                  <HCaptcha
+                    ref={captchaRef}
+                    sitekey={HCAPTCHA_SITE_KEY}
+                    onVerify={(token) => setCaptchaToken(token)}
+                    onExpire={() => setCaptchaToken(null)}
+                    theme="dark"
+                  />
+                </div>
+              )}
+              <Button
+                type="submit"
+                disabled={sending || !email.trim() || (HCAPTCHA_SITE_KEY && !captchaToken) || undefined}
+                className="w-full"
+              >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
                 {t.auth.submit}
               </Button>

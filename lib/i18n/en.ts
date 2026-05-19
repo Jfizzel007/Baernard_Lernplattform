@@ -165,6 +165,12 @@ const en: Dictionary = {
       escHint: "Press ESC to exit",
     },
   },
+  userMenu: {
+    openLabel: "Open account menu",
+    signedInAs: "Signed in as",
+    signOut: "Sign out",
+    signingOut: "Signing out…",
+  },
   errors: {
     title: "Something went wrong",
     body: "This page hit an error. You can try again or head back to the home screen.",

@@ -162,6 +162,12 @@ const de = {
       escHint: "ESC zum Beenden",
     },
   },
+  userMenu: {
+    openLabel: "Konto-Menü öffnen",
+    signedInAs: "Eingeloggt als",
+    signOut: "Abmelden",
+    signingOut: "Melde ab…",
+  },
   errors: {
     title: "Etwas ist schiefgelaufen",
     body: "Diese Seite hat einen Fehler. Du kannst es erneut versuchen oder zurück zur Startseite gehen.",

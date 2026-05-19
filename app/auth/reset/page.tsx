@@ -1,14 +1,17 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useRef, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Sparkles, Loader2, AlertTriangle, Check, Mail } from "lucide-react";
+import HCaptcha from "@hcaptcha/react-hcaptcha";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
+
+const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
 function ResetInner() {
   const t = useT();
@@ -16,6 +19,8 @@ function ResetInner() {
   const presetEmail = params.get("email") ?? "";
 
   const [email, setEmail] = useState(presetEmail);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<HCaptcha>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +28,7 @@ function ResetInner() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
+    if (HCAPTCHA_SITE_KEY && !captchaToken) return;
     setSending(true);
     setError(null);
     try {
@@ -31,6 +37,7 @@ function ResetInner() {
         email.trim(),
         {
           redirectTo: `${window.location.origin}/auth/update-password`,
+          captchaToken: captchaToken ?? undefined,
         }
       );
       if (err) throw err;
@@ -39,6 +46,8 @@ function ResetInner() {
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.auth.sendFailed);
+      captchaRef.current?.resetCaptcha();
+      setCaptchaToken(null);
     } finally {
       setSending(false);
     }
@@ -78,7 +87,27 @@ function ResetInner() {
                   aria-label={t.auth.emailLabel}
                 />
               </label>
-              <Button type="submit" disabled={sending || !email.trim()} className="w-full">
+              {HCAPTCHA_SITE_KEY && (
+                <div className="flex justify-center">
+                  <HCaptcha
+                    ref={captchaRef}
+                    sitekey={HCAPTCHA_SITE_KEY}
+                    onVerify={(token) => setCaptchaToken(token)}
+                    onExpire={() => setCaptchaToken(null)}
+                    theme="dark"
+                  />
+                </div>
+              )}
+              <Button
+                type="submit"
+                disabled={
+                  sending ||
+                  !email.trim() ||
+                  (HCAPTCHA_SITE_KEY && !captchaToken) ||
+                  undefined
+                }
+                className="w-full"
+              >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
                 {t.auth.resetSubmit}
               </Button>
