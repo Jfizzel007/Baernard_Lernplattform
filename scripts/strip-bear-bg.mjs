@@ -1,9 +1,14 @@
 /**
- * Strip the flat grey backdrop from the mascot images by flood-filling
- * from the four corners. The bear's white interior is enclosed by black
- * outlines, so flood-fill from outside leaves it intact.
+ * Build the freestanding mascot PNGs that ship in /public/mascot/.
  *
- * One-shot tool — run with: node scripts/strip-bear-bg.mjs
+ * Source artwork (`Lernplatform_bilder/`) is gitignored and lives only
+ * on the user's disk. Each source image has a near-uniform light-grey
+ * backdrop; the bear's white body is enclosed by a clean black outline,
+ * so a corner-seeded flood fill strips only the surrounding grey while
+ * leaving the bear interior untouched.
+ *
+ * Run with: node scripts/strip-bear-bg.mjs
+ * Re-running is safe — outputs are deterministic.
  */
 
 import sharp from "sharp";
@@ -12,32 +17,59 @@ import path from "node:path";
 import fs from "node:fs/promises";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PUBLIC_MASCOT = path.join(__dirname, "..", "public", "mascot");
+const ROOT = path.join(__dirname, "..");
+const SRC_DIR = path.join(ROOT, "Lernplatform_bilder");
+const DST_DIR = path.join(ROOT, "public", "mascot");
 
-// Two inputs → two outputs. Each input has a near-uniform light-grey
-// background that we want to turn transparent.
+// Source filenames are matched by a unique ASCII substring rather than
+// the exact name — Windows normalizes ü/ä/ö in path strings (NFC vs NFD)
+// inconsistently, so umlaut-free substrings avoid the encoding rabbit
+// hole. Each `match` must be unique among all files in SRC_DIR.
 const INPUTS = [
-  { src: "bear-logo.png", dst: "bear-logo.png" },
-  { src: "bear-thumbs-up.jpg", dst: "bear-thumbs-up.png" },
+  { match: "jo (1)", dst: "bear-logo.png" },
+  { match: "jo (2)", dst: "bear-thumbs-up.png" },
+  { match: "Grin", dst: "bear-happy.png" },
+  { match: "lachend, herzlich", dst: "bear-laughing.png" },
+  { match: "aufgeregt begeistert", dst: "bear-excited.png" },
 ];
 
-// Tolerance for "is this the background color". Bear's white interior is
-// ~(255,255,255); backdrop is ~(210,210,210). A radius of 35 keeps them
-// well separated.
+// Resolve each INPUTS entry to a concrete source filename by scanning
+// the source directory. Returns `{srcFile, dst}` pairs ready for
+// stripOne(). Throws if a match is missing or ambiguous.
+async function resolveInputs() {
+  const dirEntries = await fs.readdir(SRC_DIR);
+  const resolved = [];
+  for (const { match, dst } of INPUTS) {
+    const needle = match.toLowerCase();
+    const hits = dirEntries.filter((f) => f.toLowerCase().includes(needle));
+    if (hits.length === 0) throw new Error(`No source file matches "${match}"`);
+    if (hits.length > 1)
+      throw new Error(`Ambiguous match for "${match}": ${hits.join(", ")}`);
+    resolved.push({ srcFile: hits[0], dst });
+  }
+  return resolved;
+}
+
+// Tolerance for "is this pixel the backdrop color". Bear's white interior
+// is ~(255,255,255); backdrop is ~(210,210,210). 35 keeps them separated.
 const TOL = 35;
 
-async function stripOne(srcRel, dstRel) {
-  const srcPath = path.join(PUBLIC_MASCOT, srcRel);
-  const dstPath = path.join(PUBLIC_MASCOT, dstRel);
+async function stripOne(srcFile, dstFile) {
+  const srcPath = path.join(SRC_DIR, srcFile);
+  const dstPath = path.join(DST_DIR, dstFile);
 
-  const raw = await sharp(srcPath).ensureAlpha().raw().toBuffer({
+  // Read the file via Node's fs first, then hand the Buffer to sharp.
+  // Windows + sharp disagree on Unicode path normalization for filenames
+  // containing umlauts; routing through Buffer sidesteps the issue.
+  const srcBuf = await fs.readFile(srcPath);
+  const raw = await sharp(srcBuf).ensureAlpha().raw().toBuffer({
     resolveWithObject: true,
   });
   const { data, info } = raw;
   const { width, height, channels } = info;
 
-  // Pick the background color from the top-left corner (it's grey there
-  // in both source images). 4 channels because of ensureAlpha().
+  // Pick the backdrop colour from the top-left corner — it's grey there
+  // on every source image.
   const bgR = data[0];
   const bgG = data[1];
   const bgB = data[2];
@@ -45,7 +77,7 @@ async function stripOne(srcRel, dstRel) {
   const visited = new Uint8Array(width * height);
   const stack = [];
 
-  // Seed from every pixel along the four borders.
+  // Seed every border pixel so flood fill reaches the whole exterior.
   for (let x = 0; x < width; x++) {
     stack.push(x);
     stack.push((height - 1) * width + x);
@@ -57,14 +89,13 @@ async function stripOne(srcRel, dstRel) {
 
   function matchesBg(idx) {
     const o = idx * channels;
-    const dr = data[o] - bgR;
-    const dg = data[o + 1] - bgG;
-    const db = data[o + 2] - bgB;
-    return Math.abs(dr) <= TOL && Math.abs(dg) <= TOL && Math.abs(db) <= TOL;
+    return (
+      Math.abs(data[o] - bgR) <= TOL &&
+      Math.abs(data[o + 1] - bgG) <= TOL &&
+      Math.abs(data[o + 2] - bgB) <= TOL
+    );
   }
 
-  // Iterative flood-fill (stack is huge for big images, but Node handles
-  // millions of entries without trouble).
   while (stack.length) {
     const idx = stack.pop();
     if (visited[idx]) continue;
@@ -80,11 +111,8 @@ async function stripOne(srcRel, dstRel) {
     if (y < height - 1) stack.push(idx + width);
   }
 
-  // Apply transparency to every visited pixel.
   for (let i = 0; i < visited.length; i++) {
-    if (visited[i]) {
-      data[i * channels + 3] = 0;
-    }
+    if (visited[i]) data[i * channels + 3] = 0;
   }
 
   await sharp(data, { raw: { width, height, channels } })
@@ -92,18 +120,11 @@ async function stripOne(srcRel, dstRel) {
     .toFile(dstPath);
 
   const cleared = visited.reduce((acc, v) => acc + v, 0);
-  console.log(
-    `${srcRel} → ${dstRel}  (${cleared.toLocaleString()} px transparent, ` +
-      `${((cleared / (width * height)) * 100).toFixed(1)}% of image)`
-  );
+  const pct = ((cleared / (width * height)) * 100).toFixed(1);
+  console.log(`${srcFile.slice(0, 60).padEnd(62)} → ${dstFile.padEnd(24)} ${pct}% transparent`);
 }
 
-for (const { src, dst } of INPUTS) {
-  // If destination differs from source, remove the source after writing the
-  // PNG version so we don't ship both formats.
-  await stripOne(src, dst);
-  if (src !== dst) {
-    await fs.unlink(path.join(PUBLIC_MASCOT, src));
-    console.log(`  deleted original ${src}`);
-  }
+const resolved = await resolveInputs();
+for (const { srcFile, dst } of resolved) {
+  await stripOne(srcFile, dst);
 }

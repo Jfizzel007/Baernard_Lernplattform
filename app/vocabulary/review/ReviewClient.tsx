@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import { Loader2, Sparkles, RotateCw, Plus, ArrowLeftRight, ClipboardList, GraduationCap, Trophy } from "lucide-react";
@@ -140,9 +141,28 @@ export default function ReviewClient() {
         </header>
         <Card className="neon-card">
           <CardHeader>
-            <Sparkles className="h-5 w-5 text-primary" />
-            <CardTitle className="mt-2">{t.review.doneText(reviewedCount)}</CardTitle>
-            <CardDescription>{t.review.doneSubtext}</CardDescription>
+            <div className="flex items-start gap-4">
+              {/* Celebration bear — only shows once we have something to
+                  celebrate (reviewedCount > 0), so the empty-deck path
+                  doesn't get a "yay you did 0 cards" vibe. */}
+              {reviewedCount > 0 ? (
+                <div className="relative hidden h-20 w-20 shrink-0 sm:block">
+                  <Image
+                    src="/mascot/bear-laughing.png"
+                    alt=""
+                    fill
+                    sizes="80px"
+                    className="object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.18)]"
+                  />
+                </div>
+              ) : (
+                <Sparkles className="h-5 w-5 text-primary" />
+              )}
+              <div className="flex-1">
+                <CardTitle className="mt-2">{t.review.doneText(reviewedCount)}</CardTitle>
+                <CardDescription>{t.review.doneSubtext}</CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             <Button onClick={requestMore} disabled={loadingBonus}>

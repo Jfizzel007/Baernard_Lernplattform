@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -453,15 +454,27 @@ export function LevelTestPlayer({ onBack, onDrillWeaknesses }: Props) {
           </CardHeader>
           <CardContent className="space-y-4">
             {passedThisRun && (
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-200">
-                <div className="font-semibold">
-                  {t.levelTest.achievementUnlocked(level)}
+              <div className="flex items-center gap-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-200">
+                {/* Excited bear with arms up — earned this celebration. */}
+                <div className="relative hidden h-24 w-24 shrink-0 sm:block">
+                  <Image
+                    src="/mascot/bear-excited.png"
+                    alt=""
+                    fill
+                    sizes="96px"
+                    className="object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.18)]"
+                  />
                 </div>
-                {next && (
-                  <div className="mt-0.5 text-xs opacity-80">
-                    {t.levelTest.nextLevelHint(next)}
+                <div className="flex-1">
+                  <div className="font-semibold">
+                    {t.levelTest.achievementUnlocked(level)}
                   </div>
-                )}
+                  {next && (
+                    <div className="mt-0.5 text-xs opacity-80">
+                      {t.levelTest.nextLevelHint(next)}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
             <div>

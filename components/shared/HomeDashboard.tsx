@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import {
   MessageSquare,
@@ -66,31 +67,49 @@ export function HomeDashboard() {
               "radial-gradient(700px 350px at 15% 10%, hsl(var(--grad-from) / 0.35), transparent 60%), radial-gradient(700px 350px at 100% 100%, hsl(var(--grad-to) / 0.30), transparent 60%)",
           }}
         />
-        <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium uppercase tracking-wider text-primary">
-          <Sparkles className="h-3.5 w-3.5" />
-          {t.home.badge}
-        </div>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t.home.headlineLead}{" "}
-          <span className="brand-gradient">{t.home.headlineHighlight}</span>{" "}
-          {t.home.headlineTrail}
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          {t.home.intro}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button asChild size="default" className="btn-glow">
-            <Link href="/conversation">
-              <MessageSquare className="h-4 w-4" />
-              {t.home.ctaPrimary}
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="default">
-            <Link href="/vocabulary/review">
-              <BookOpen className="h-4 w-4" />
-              {t.home.ctaSecondary}
-            </Link>
-          </Button>
+        <div className="grid items-center gap-6 lg:grid-cols-[1fr_200px]">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium uppercase tracking-wider text-primary">
+              <Sparkles className="h-3.5 w-3.5" />
+              {t.home.badge}
+            </div>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+              {t.home.headlineLead}{" "}
+              <span className="brand-gradient">{t.home.headlineHighlight}</span>{" "}
+              {t.home.headlineTrail}
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
+              {t.home.intro}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button asChild size="default" className="btn-glow">
+                <Link href="/conversation">
+                  <MessageSquare className="h-4 w-4" />
+                  {t.home.ctaPrimary}
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="default">
+                <Link href="/vocabulary/review">
+                  <BookOpen className="h-4 w-4" />
+                  {t.home.ctaSecondary}
+                </Link>
+              </Button>
+            </div>
+          </div>
+          {/* Friendly bear — desktop only, mirrors the landing-page treatment
+              so the brand mascot greets the user inside the app too. */}
+          <div className="hidden lg:block">
+            <div className="relative mx-auto aspect-square w-full max-w-[200px]">
+              <Image
+                src="/mascot/bear-happy.png"
+                alt=""
+                fill
+                sizes="200px"
+                className="object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.2)]"
+                priority
+              />
+            </div>
+          </div>
         </div>
       </section>
 
