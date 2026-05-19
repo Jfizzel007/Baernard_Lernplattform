@@ -114,17 +114,16 @@ export function LandingPage() {
               </div>
               <p className="mt-3 text-xs text-muted-foreground">{t.landing.hero.legal}</p>
             </div>
-            {/* Hero mascot — shown on lg+ only. The image already has its own
-                light backdrop, so we wrap it in a card-toned tile so it reads
-                as an intentional sticker across all themes. */}
+            {/* Hero mascot — shown on lg+ only. The PNG has a transparent
+                background, so the bear floats directly on the hero gradient. */}
             <div className="hidden lg:block">
-              <div className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-3xl border border-border/40 bg-card/70 shadow-xl">
+              <div className="relative mx-auto aspect-square w-full max-w-[360px]">
                 <Image
-                  src="/mascot/bear-thumbs-up.jpg"
+                  src="/mascot/bear-thumbs-up.png"
                   alt=""
                   fill
                   sizes="360px"
-                  className="object-contain p-3"
+                  className="object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.25)]"
                   priority
                 />
               </div>
