@@ -248,6 +248,11 @@ const de = {
     retry: "Erneut versuchen",
     home: "Startseite",
   },
+  notFound: {
+    title: "Hä, was suchst du?",
+    body: "Diese Seite gibt's nicht. Der Bär ist leicht angefressen — die URL stimmt vermutlich nicht.",
+    home: "Zurück zur Startseite",
+  },
   auth: {
     // Legacy magic-link copy (kept for the magic-link tab on the login page).
     headline: "Melde dich an oder erstelle ein Konto.",

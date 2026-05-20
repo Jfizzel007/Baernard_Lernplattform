@@ -251,6 +251,11 @@ const en: Dictionary = {
     retry: "Try again",
     home: "Home",
   },
+  notFound: {
+    title: "Hey, what are you after?",
+    body: "This page doesn't exist. The bear is mildly miffed — probably a wrong URL.",
+    home: "Back to home",
+  },
   auth: {
     headline: "Sign in or create an account.",
     emailLabel: "Email",
