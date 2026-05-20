@@ -253,6 +253,10 @@ const de = {
     body: "Diese Seite gibt's nicht. Der Bär ist leicht angefressen — die URL stimmt vermutlich nicht.",
     home: "Zurück zur Startseite",
   },
+  legal: {
+    impressum: "Impressum",
+    datenschutz: "Datenschutz",
+  },
   auth: {
     // Legacy magic-link copy (kept for the magic-link tab on the login page).
     headline: "Melde dich an oder erstelle ein Konto.",

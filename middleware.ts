@@ -49,8 +49,13 @@ export async function middleware(req: NextRequest) {
   // anonymous visitors. The page component itself decides whether to show
   // landing or the signed-in dashboard.
   const isPublicRoot = url.pathname === "/";
+  // Impressum + Datenschutzerklärung must stay reachable for everyone —
+  // § 5 TMG/DDG demands "ständig verfügbar", and the DSGVO requires a
+  // privacy policy be reachable from any context including pre-signup.
+  const isLegalRoute =
+    url.pathname === "/impressum" || url.pathname === "/datenschutz";
 
-  if (!user && !isAuthRoute && !isPublicRoot) {
+  if (!user && !isAuthRoute && !isPublicRoot && !isLegalRoute) {
     const loginUrl = new URL("/auth/login", req.url);
     // Remember where the user wanted to go so we can bounce back after login.
     loginUrl.searchParams.set("next", url.pathname);

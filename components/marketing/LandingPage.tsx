@@ -209,6 +209,12 @@ export function LandingPage() {
             <span>Bärnard · {new Date().getFullYear()}</span>
           </div>
           <div className="flex items-center gap-4">
+            <Link href="/impressum" className="hover:text-foreground">
+              {t.legal.impressum}
+            </Link>
+            <Link href="/datenschutz" className="hover:text-foreground">
+              {t.legal.datenschutz}
+            </Link>
             <Link href="/auth/login" className="hover:text-foreground">
               {t.landing.nav.signIn}
             </Link>

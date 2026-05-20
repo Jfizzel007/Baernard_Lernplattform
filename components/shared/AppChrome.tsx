@@ -5,6 +5,7 @@ import { Nav } from "./Nav";
 import { DailyGoalsSidebar } from "./DailyGoalsSidebar";
 import { OnboardingLazy } from "./OnboardingLazy";
 import { ApiKeyBanner } from "./ApiKeyBanner";
+import { Footer } from "./Footer";
 
 /**
  * Switches between the normal app layout (Nav + DailyGoals sidebar + main)
@@ -26,8 +27,17 @@ export function AppChrome({ children, signedIn }: Props) {
   //     top bar + footer; we don't want the dashboard Nav layered on top).
   const bare = pathname.startsWith("/auth") || (pathname === "/" && !signedIn);
 
+  // The marketing LandingPage ships its own footer that matches its
+  // gradient styling — skip the global one to avoid a double footer.
+  const skipGlobalFooter = pathname === "/" && !signedIn;
+
   if (bare) {
-    return <main className="min-h-screen">{children}</main>;
+    return (
+      <div className="flex min-h-screen flex-col">
+        <main className="flex-1">{children}</main>
+        {!skipGlobalFooter && <Footer />}
+      </div>
+    );
   }
 
   // Hide the global "missing keys" banner on the Settings page itself —
@@ -35,9 +45,9 @@ export function AppChrome({ children, signedIn }: Props) {
   const hideKeyBanner = pathname.startsWith("/settings");
 
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <Nav />
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="hidden lg:block">
           <DailyGoalsSidebar />
         </aside>
@@ -48,7 +58,8 @@ export function AppChrome({ children, signedIn }: Props) {
           {children}
         </main>
       </div>
+      <Footer />
       <OnboardingLazy />
-    </>
+    </div>
   );
 }

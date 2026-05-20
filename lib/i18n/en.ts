@@ -256,6 +256,10 @@ const en: Dictionary = {
     body: "This page doesn't exist. The bear is mildly miffed — probably a wrong URL.",
     home: "Back to home",
   },
+  legal: {
+    impressum: "Imprint",
+    datenschutz: "Privacy",
+  },
   auth: {
     headline: "Sign in or create an account.",
     emailLabel: "Email",
