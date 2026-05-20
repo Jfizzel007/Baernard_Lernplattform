@@ -67,12 +67,26 @@ export function VocabularyContent({
     });
   };
 
+  // When a level filter is active, the global `dueCount` (computed server
+  // side across all cards) overstates what tapping "Üben" will actually
+  // load. Recompute from the client-side card array so the button label
+  // and disabled state match what the review will pull. The 10k client
+  // cap means this is exact for ≤10k cards and slightly low above that —
+  // acceptable until pagination ships.
+  const effectiveDueCount = filterActive
+    ? cards.filter(
+        (c) =>
+          levelFilter.has(c.cefrLevel as CefrLevel) &&
+          new Date(c.nextReviewAt).getTime() <= now
+      ).length
+    : dueCount;
+
   // Build the "Karten üben" URL — preserves the existing bonus-when-nothing-due
   // behaviour and tacks on `?levels=A1,A2` when the user has chosen a level
   // subset, so the review page only pulls cards from those levels.
   const buildReviewUrl = () => {
     const params = new URLSearchParams();
-    if (dueCount === 0 && !goalReached) {
+    if (effectiveDueCount === 0 && !goalReached) {
       params.set("bonus", String(Math.max(1, dailyNewLimit - goalProgressVocab)));
     }
     if (filterActive) {
@@ -140,10 +154,10 @@ export function VocabularyContent({
               {t.vocabulary.browseSets}
             </Link>
           </Button>
-          <Button asChild disabled={dueCount === 0 && goalReached}>
+          <Button asChild disabled={effectiveDueCount === 0 && goalReached}>
             <Link href={buildReviewUrl()}>
               <Sparkles className="h-4 w-4" />
-              {t.vocabulary.reviewCta(dueCount, goalReached)}
+              {t.vocabulary.reviewCta(effectiveDueCount, goalReached)}
             </Link>
           </Button>
         </div>

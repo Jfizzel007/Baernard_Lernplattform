@@ -13,7 +13,6 @@ import {
   Shield,
   Zap,
   ArrowRight,
-  Github,
   Globe,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -213,15 +212,6 @@ export function LandingPage() {
             <Link href="/auth/login" className="hover:text-foreground">
               {t.landing.nav.signIn}
             </Link>
-            <a
-              href="https://github.com/anthropics/claude-code"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 hover:text-foreground"
-              aria-label="GitHub"
-            >
-              <Github className="h-3.5 w-3.5" />
-            </a>
           </div>
         </div>
       </footer>

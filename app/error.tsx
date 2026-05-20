@@ -41,9 +41,18 @@ export default function RouteError({
         </div>
         <h1 className="mt-4 text-lg font-semibold">{t.errors.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t.errors.body}</p>
-        {error.message && (
+        {/* Raw error.message can leak internal details (Prisma row counts,
+            Supabase project IDs, file paths) to anyone who triggers an
+            error. Show it only in dev; production users get the friendly
+            copy above plus the digest for support to look up. */}
+        {process.env.NODE_ENV !== "production" && error.message && (
           <p className="mt-3 rounded-md bg-muted/50 px-3 py-2 text-left font-mono text-[11px] text-muted-foreground">
             {error.message}
+          </p>
+        )}
+        {error.digest && (
+          <p className="mt-2 font-mono text-[10px] text-muted-foreground/70">
+            #{error.digest}
           </p>
         )}
         <div className="mt-5 flex flex-wrap justify-center gap-2">
