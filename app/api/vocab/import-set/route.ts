@@ -51,24 +51,36 @@ export async function POST(req: NextRequest) {
       : DAILY_NEW_CARD_LIMIT;
   const dueDates = staggerDueDates(toCreate.length, now, perDay);
 
-  await prisma.$transaction(
-    toCreate.map((w, i) => {
-      const card = createNewCard(now);
-      return prisma.vocabCard.create({
-        data: {
-          userId: user.id,
-          word: w.word.toLowerCase(),
-          translation: w.translation,
-          definition: w.definition,
-          exampleSentence: w.exampleSentence,
-          cefrLevel: set.cefrLevel,
-          fsrsState: serializeCard(card),
-          // Stagger so today only DAILY_NEW_CARD_LIMIT become due.
-          nextReviewAt: dueDates[i],
-        },
-      });
-    })
-  );
+  // Build the full payload upfront, then bulk-insert in chunks. The old code
+  // ran a single Prisma transaction with N nested .create() calls — fine for
+  // the Cambridge YLE sets (~200 words) but the new B1 set has 3,410 words
+  // and that hit the Vercel 60s function timeout, returning a truncated
+  // response that broke the client JSON parse.
+  // createMany is a single INSERT with multiple VALUES under the hood, so
+  // 3,410 rows complete in well under a second.
+  const rows = toCreate.map((w, i) => {
+    const card = createNewCard(now);
+    return {
+      userId: user.id,
+      word: w.word.toLowerCase(),
+      translation: w.translation,
+      definition: w.definition,
+      exampleSentence: w.exampleSentence,
+      cefrLevel: set.cefrLevel,
+      fsrsState: serializeCard(card),
+      nextReviewAt: dueDates[i],
+    };
+  });
+
+  // Chunk to stay under Postgres' 65,535 bound parameters per query. Each
+  // row binds ~8 parameters; 500 rows × 8 = 4,000 params with comfortable
+  // headroom for future schema additions.
+  const CHUNK = 500;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    await prisma.vocabCard.createMany({
+      data: rows.slice(i, i + CHUNK),
+    });
+  }
 
   return Response.json({
     added: toCreate.length,
