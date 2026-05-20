@@ -260,6 +260,15 @@ const en: Dictionary = {
     impressum: "Imprint",
     datenschutz: "Privacy",
   },
+  pwaInstall: {
+    title: "Install Bärnard as an app",
+    bodyAndroid:
+      "One tap to your home screen — no app store, no storage hit.",
+    bodyIos: "Tap",
+    bodyIosSteps: "in Safari → 'Add to Home Screen'.",
+    installBtn: "Install",
+    dismiss: "Close",
+  },
   auth: {
     headline: "Sign in or create an account.",
     emailLabel: "Email",

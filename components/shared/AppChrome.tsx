@@ -6,6 +6,7 @@ import { DailyGoalsSidebar } from "./DailyGoalsSidebar";
 import { OnboardingLazy } from "./OnboardingLazy";
 import { ApiKeyBanner } from "./ApiKeyBanner";
 import { Footer } from "./Footer";
+import { PWAInstallPrompt } from "./PWAInstallPrompt";
 
 /**
  * Switches between the normal app layout (Nav + DailyGoals sidebar + main)
@@ -36,6 +37,7 @@ export function AppChrome({ children, signedIn }: Props) {
       <div className="flex min-h-screen flex-col">
         <main className="flex-1">{children}</main>
         {!skipGlobalFooter && <Footer />}
+        <PWAInstallPrompt />
       </div>
     );
   }
@@ -59,6 +61,7 @@ export function AppChrome({ children, signedIn }: Props) {
         </main>
       </div>
       <Footer />
+      <PWAInstallPrompt />
       <OnboardingLazy />
     </div>
   );

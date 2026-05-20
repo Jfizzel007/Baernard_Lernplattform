@@ -350,8 +350,8 @@ export default function ConversationClient() {
       </div>
 
       <div className="flex flex-col gap-3 lg:h-[calc(100vh-7rem)]">
-        <div className="flex items-center justify-between rounded-lg border bg-card/50 px-4 py-2 text-sm">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card/50 px-4 py-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
             <span className="font-medium">{t.conversation.headerTitle}</span>
             <span

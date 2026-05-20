@@ -257,6 +257,15 @@ const de = {
     impressum: "Impressum",
     datenschutz: "Datenschutz",
   },
+  pwaInstall: {
+    title: "Bärnard als App installieren",
+    bodyAndroid:
+      "Mit einem Klick auf den Startbildschirm — kein App-Store-Umweg, kein Speicherplatz.",
+    bodyIos: "Tippe auf",
+    bodyIosSteps: "in Safari → 'Zum Home-Bildschirm'.",
+    installBtn: "Installieren",
+    dismiss: "Schließen",
+  },
   auth: {
     // Legacy magic-link copy (kept for the magic-link tab on the login page).
     headline: "Melde dich an oder erstelle ein Konto.",

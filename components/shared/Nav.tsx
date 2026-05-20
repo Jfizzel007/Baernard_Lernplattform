@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Settings, LogOut, User as UserIcon } from "lucide-react";
+import { Settings, LogOut, User as UserIcon, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
@@ -12,10 +12,17 @@ import { CefrLevelSwitcher } from "./CefrLevelSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
+interface NavLink {
+  href: string;
+  label: string;
+}
+
 export function Nav() {
   const pathname = usePathname();
   const t = useT();
-  const links = [
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const links: NavLink[] = [
     { href: "/conversation", label: t.nav.conversation },
     { href: "/vocabulary", label: t.nav.vocabulary },
     { href: "/audio", label: t.nav.audio },
@@ -23,6 +30,7 @@ export function Nav() {
     { href: "/reader", label: t.nav.reader },
     { href: "/progress", label: t.nav.progress },
   ];
+
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
@@ -42,7 +50,9 @@ export function Nav() {
           </span>
           <span className="brand-gradient">Bärnard</span>
         </Link>
-        <nav className="flex items-center gap-1 text-sm">
+
+        {/* Desktop nav links — hidden under md (we use a hamburger there) */}
+        <nav className="hidden items-center gap-1 text-sm md:flex">
           {links.map((l) => {
             const active = pathname === l.href || pathname.startsWith(l.href + "/");
             return (
@@ -61,7 +71,9 @@ export function Nav() {
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+
+        {/* Desktop right-side controls */}
+        <div className="ml-auto hidden items-center gap-2 md:flex">
           <LanguageSwitcher />
           <CefrLevelSwitcher />
           <ThemeSwitcher />
@@ -77,15 +89,202 @@ export function Nav() {
           </Link>
           <UserMenu />
         </div>
+
+        {/* Mobile hamburger — opens the drawer */}
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          className="ml-auto inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground md:hidden"
+          aria-label="Menü öffnen"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
       </div>
+
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <MobileDrawer
+          links={links}
+          pathname={pathname}
+          onClose={() => setMobileOpen(false)}
+        />
+      )}
     </header>
   );
 }
 
 /**
- * Avatar + dropdown with the signed-in user's email and a "Sign out"
- * action. Closes on outside-click. Phase-1 didn't have any way to log
- * out short of clearing cookies — this fills that gap.
+ * Slide-out menu shown when the hamburger is tapped on viewports below md.
+ * Holds everything the desktop right-side row holds — nav links + level /
+ * language / theme switchers + Settings + sign-out — so the user never
+ * has to leave the drawer to do something.
+ */
+function MobileDrawer({
+  links,
+  pathname,
+  onClose,
+}: {
+  links: NavLink[];
+  pathname: string;
+  onClose: () => void;
+}) {
+  const t = useT();
+
+  // ESC closes the drawer. Body-scroll lock prevents the page behind the
+  // drawer from scrolling while it's open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true">
+      {/* Backdrop */}
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        aria-label="Menü schließen"
+      />
+      {/* Panel */}
+      <div className="absolute right-0 top-0 flex h-full w-72 max-w-[85vw] flex-col gap-4 overflow-y-auto border-l bg-background p-4 shadow-xl">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            Navigation
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+            aria-label="Menü schließen"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <nav className="flex flex-col gap-1 text-sm">
+          {links.map((l) => {
+            const active = pathname === l.href || pathname.startsWith(l.href + "/");
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={onClose}
+                className={cn(
+                  "rounded-md px-3 py-2 transition-colors",
+                  active
+                    ? "bg-secondary text-secondary-foreground"
+                    : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                )}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t pt-4">
+          <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t.settings.title}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <LanguageSwitcher />
+            <CefrLevelSwitcher />
+            <ThemeSwitcher />
+          </div>
+          <Link
+            href="/settings"
+            onClick={onClose}
+            className={cn(
+              "mt-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
+              pathname === "/settings" && "bg-secondary text-foreground"
+            )}
+          >
+            <Settings className="h-4 w-4" />
+            {t.settings.title}
+          </Link>
+        </div>
+
+        <div className="mt-auto border-t pt-4">
+          <DrawerUserSection onClose={onClose} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Footer of the mobile drawer: shows the signed-in email + a sign-out
+ * action. Mirrors the desktop UserMenu but laid out as a stacked card
+ * instead of a tiny avatar dropdown — drawers have plenty of width.
+ */
+function DrawerUserSection({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const router = useRouter();
+  const [email, setEmail] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      setEmail(data.user?.email ?? null);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      setEmail(session?.user?.email ?? null);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const signOut = async () => {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      onClose();
+      router.replace("/auth/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  if (!email) return null;
+  return (
+    <div className="space-y-2 text-sm">
+      <div className="flex items-start gap-2 rounded-md bg-card/40 px-3 py-2">
+        <UserIcon className="mt-0.5 h-3.5 w-3.5 text-muted-foreground" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            {t.userMenu.signedInAs}
+          </div>
+          <div className="truncate text-xs font-medium">{email}</div>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={signOut}
+        disabled={signingOut}
+        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+      >
+        <LogOut className="h-4 w-4" />
+        {signingOut ? t.userMenu.signingOut : t.userMenu.signOut}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Desktop avatar + dropdown. Same email/sign-out logic as the drawer,
+ * just rendered as a tiny avatar that opens a popover. Closes on
+ * outside-click.
  */
 function UserMenu() {
   const t = useT();
@@ -100,7 +299,6 @@ function UserMenu() {
     supabase.auth.getUser().then(({ data }) => {
       setEmail(data.user?.email ?? null);
     });
-    // Keep the indicator in sync if the user logs out in another tab.
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       setEmail(session?.user?.email ?? null);
     });
