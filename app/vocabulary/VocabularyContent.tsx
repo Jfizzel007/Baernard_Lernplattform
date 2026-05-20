@@ -51,14 +51,41 @@ export function VocabularyContent({
 
   const [cards, setCards] = useState(initialCards);
   const [query, setQuery] = useState("");
-  const [levelFilter, setLevelFilter] = useState<"all" | CefrLevel>("all");
+  // Multi-select: empty Set means "all levels". Toggling a level chip
+  // adds/removes that level; the "Alle" chip clears the set.
+  const [levelFilter, setLevelFilter] = useState<Set<CefrLevel>>(new Set());
   const [editing, setEditing] = useState<VocabCardView | null>(null);
   const [sortMode, setSortMode] = useState<"due" | "frequency" | "alphabet">("due");
+
+  const filterActive = levelFilter.size > 0;
+  const toggleLevel = (lvl: CefrLevel) => {
+    setLevelFilter((prev) => {
+      const next = new Set(prev);
+      if (next.has(lvl)) next.delete(lvl);
+      else next.add(lvl);
+      return next;
+    });
+  };
+
+  // Build the "Karten üben" URL — preserves the existing bonus-when-nothing-due
+  // behaviour and tacks on `?levels=A1,A2` when the user has chosen a level
+  // subset, so the review page only pulls cards from those levels.
+  const buildReviewUrl = () => {
+    const params = new URLSearchParams();
+    if (dueCount === 0 && !goalReached) {
+      params.set("bonus", String(Math.max(1, dailyNewLimit - goalProgressVocab)));
+    }
+    if (filterActive) {
+      params.set("levels", [...levelFilter].sort().join(","));
+    }
+    const qs = params.toString();
+    return qs ? `/vocabulary/review?${qs}` : "/vocabulary/review";
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matched = cards.filter((c) => {
-      if (levelFilter !== "all" && c.cefrLevel !== levelFilter) return false;
+      if (filterActive && !levelFilter.has(c.cefrLevel as CefrLevel)) return false;
       if (!q) return true;
       return (
         c.word.toLowerCase().includes(q) ||
@@ -114,13 +141,7 @@ export function VocabularyContent({
             </Link>
           </Button>
           <Button asChild disabled={dueCount === 0 && goalReached}>
-            <Link
-              href={
-                dueCount === 0 && !goalReached
-                  ? `/vocabulary/review?bonus=${Math.max(1, dailyNewLimit - goalProgressVocab)}`
-                  : "/vocabulary/review"
-              }
-            >
+            <Link href={buildReviewUrl()}>
               <Sparkles className="h-4 w-4" />
               {t.vocabulary.reviewCta(dueCount, goalReached)}
             </Link>
@@ -170,16 +191,16 @@ export function VocabularyContent({
             </select>
             <div className="flex flex-wrap gap-1">
               <FilterChip
-                active={levelFilter === "all"}
-                onClick={() => setLevelFilter("all")}
+                active={!filterActive}
+                onClick={() => setLevelFilter(new Set())}
               >
                 {t.vocabulary.allLevels}
               </FilterChip>
               {CEFR_LEVELS.map((lvl) => (
                 <FilterChip
                   key={lvl}
-                  active={levelFilter === lvl}
-                  onClick={() => setLevelFilter(lvl)}
+                  active={levelFilter.has(lvl)}
+                  onClick={() => toggleLevel(lvl)}
                 >
                   {lvl}
                 </FilterChip>

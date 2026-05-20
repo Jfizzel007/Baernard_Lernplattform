@@ -44,11 +44,13 @@ export default function ReviewClient() {
   const cefrLevel = useUserStore((s) => s.cefrLevel);
   // Pick up `?bonus=N` from the URL (Vocabulary's "Keep learning" CTA sends users
   // here with a bonus pre-loaded so they don't have to click "More today" first).
+  // `?levels=A1,A2` is the level-subset filter (omit → all levels).
   const searchParams = useSearchParams();
   const initialBonus = Math.max(
     0,
     Math.min(200, parseInt(searchParams.get("bonus") ?? "0", 10) || 0)
   );
+  const levelsParam = searchParams.get("levels") ?? "";
   const [cards, setCards] = useState<VocabCard[] | null>(null);
   const [index, setIndex] = useState(0);
   const [reviewedCount, setReviewedCount] = useState(0);
@@ -62,11 +64,12 @@ export default function ReviewClient() {
       const params = new URLSearchParams();
       params.set("limit", String(dailyNewLimit));
       if (bonusValue > 0) params.set("bonus", String(bonusValue));
+      if (levelsParam) params.set("levels", levelsParam);
       const res = await fetch(`/api/vocab/due?${params.toString()}`);
       const d = await res.json();
       return (d.cards ?? []) as VocabCard[];
     },
-    [dailyNewLimit]
+    [dailyNewLimit, levelsParam]
   );
 
   useEffect(() => {

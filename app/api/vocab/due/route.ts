@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { previewIntervals, deserializeCard } from "@/lib/srs/scheduler";
 import { DAILY_NEW_CARD_LIMIT } from "@/lib/srs/dailyLimit";
+import { CEFR_LEVELS } from "@/lib/cefr";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,9 @@ export async function GET(req: Request) {
 
   // Optional `limit`: user-configurable daily cap (set in Settings).
   // Optional `bonus`: in-session "give me N more" button.
+  // Optional `levels`: comma-separated CEFR subset (e.g. "A1,A2"). When
+  // present, restricts both review-due and new-card pulls to only those
+  // levels. Lets the user focus a session on a single tier.
   // The user's preference takes precedence over the server default; bonus stacks on top.
   const url = new URL(req.url);
   const limitParam = parseInt(url.searchParams.get("limit") ?? "", 10);
@@ -23,11 +27,20 @@ export async function GET(req: Request) {
   const bonus = Math.max(0, Math.min(200, parseInt(url.searchParams.get("bonus") ?? "0", 10) || 0));
   const newCardLimit = baseLimit + bonus;
 
+  const levelsRaw = url.searchParams.get("levels") ?? "";
+  const levelsSet = new Set(CEFR_LEVELS as readonly string[]);
+  const requestedLevels = levelsRaw
+    .split(",")
+    .map((s) => s.trim().toUpperCase())
+    .filter((s) => levelsSet.has(s));
+  const levelFilter =
+    requestedLevels.length > 0 ? { cefrLevel: { in: requestedLevels } } : {};
+
   // Pull cards. We also include not-yet-due new cards if `bonus` was requested,
   // so the user can drain ahead of schedule for trivially known levels.
   const dueFilter = bonus > 0
-    ? { userId: user.id }
-    : { userId: user.id, nextReviewAt: { lte: now } };
+    ? { userId: user.id, ...levelFilter }
+    : { userId: user.id, nextReviewAt: { lte: now }, ...levelFilter };
 
   const allCards = await prisma.vocabCard.findMany({
     where: dueFilter,
