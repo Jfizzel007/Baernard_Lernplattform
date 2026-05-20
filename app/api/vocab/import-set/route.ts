@@ -7,6 +7,12 @@ import { staggerDueDates, DAILY_NEW_CARD_LIMIT } from "@/lib/srs/dailyLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Vercel Hobby plan defaults to 10s. The 3,410-word B1 set has so far been
+// hitting it (cold start + pooler latency + bulk insert > 10s) and Vercel
+// kills the function before the response is sent, producing an empty body
+// the client can't parse. 60s is the Pro-plan max and gives plenty of
+// headroom even on cold starts.
+export const maxDuration = 60;
 
 interface ImportBody {
   setId: string;
@@ -15,77 +21,86 @@ interface ImportBody {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await requireUser();
-  if (!user) return unauthorized();
-  let body: ImportBody;
+  const tStart = Date.now();
   try {
-    body = (await req.json()) as ImportBody;
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
+    const user = await requireUser();
+    if (!user) return unauthorized();
+    const tAuth = Date.now();
 
-  const set = getCuratedSet(body.setId);
-  if (!set) {
-    return Response.json({ error: "Unknown vocab set id" }, { status: 404 });
-  }
+    let body: ImportBody;
+    try {
+      body = (await req.json()) as ImportBody;
+    } catch {
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
 
-  // Don't reset FSRS state on words the user already has.
-  const existing = await prisma.vocabCard.findMany({
-    where: {
-      userId: user.id,
-      word: { in: set.words.map((w) => w.word.toLowerCase()) },
-    },
-    select: { word: true },
-  });
-  const existingSet = new Set(existing.map((e) => e.word));
+    const set = getCuratedSet(body.setId);
+    if (!set) {
+      return Response.json({ error: "Unknown vocab set id" }, { status: 404 });
+    }
 
-  const toCreate = set.words.filter((w) => !existingSet.has(w.word.toLowerCase()));
-  const now = new Date();
+    const now = new Date();
+    const perDay =
+      typeof body.dailyLimit === "number" &&
+      Number.isFinite(body.dailyLimit) &&
+      body.dailyLimit >= 1
+        ? Math.min(200, Math.max(1, Math.round(body.dailyLimit)))
+        : DAILY_NEW_CARD_LIMIT;
+    const dueDates = staggerDueDates(set.words.length, now, perDay);
 
-  // Honor the user's daily new-card limit if provided; otherwise fall back
-  // to the server default. Spread cards across days so they aren't all due
-  // on the same day.
-  const perDay =
-    typeof body.dailyLimit === "number" && Number.isFinite(body.dailyLimit) && body.dailyLimit >= 1
-      ? Math.min(200, Math.max(1, Math.round(body.dailyLimit)))
-      : DAILY_NEW_CARD_LIMIT;
-  const dueDates = staggerDueDates(toCreate.length, now, perDay);
-
-  // Build the full payload upfront, then bulk-insert in chunks. The old code
-  // ran a single Prisma transaction with N nested .create() calls — fine for
-  // the Cambridge YLE sets (~200 words) but the new B1 set has 3,410 words
-  // and that hit the Vercel 60s function timeout, returning a truncated
-  // response that broke the client JSON parse.
-  // createMany is a single INSERT with multiple VALUES under the hood, so
-  // 3,410 rows complete in well under a second.
-  const rows = toCreate.map((w, i) => {
-    const card = createNewCard(now);
-    return {
-      userId: user.id,
-      word: w.word.toLowerCase(),
-      translation: w.translation,
-      definition: w.definition,
-      exampleSentence: w.exampleSentence,
-      cefrLevel: set.cefrLevel,
-      fsrsState: serializeCard(card),
-      nextReviewAt: dueDates[i],
-    };
-  });
-
-  // Chunk to stay under Postgres' 65,535 bound parameters per query. Each
-  // row binds ~8 parameters; 500 rows × 8 = 4,000 params with comfortable
-  // headroom for future schema additions.
-  const CHUNK = 500;
-  for (let i = 0; i < rows.length; i += CHUNK) {
-    await prisma.vocabCard.createMany({
-      data: rows.slice(i, i + CHUNK),
+    const rows = set.words.map((w, i) => {
+      const card = createNewCard(now);
+      return {
+        userId: user.id,
+        word: w.word.toLowerCase(),
+        translation: w.translation,
+        definition: w.definition,
+        exampleSentence: w.exampleSentence,
+        cefrLevel: set.cefrLevel,
+        fsrsState: serializeCard(card),
+        nextReviewAt: dueDates[i],
+      };
     });
-  }
+    const tRows = Date.now();
 
-  return Response.json({
-    added: toCreate.length,
-    skipped: existingSet.size,
-    total: set.words.length,
-    dailyLimit: perDay,
-  });
+    // skipDuplicates leans on the @@unique([userId, word]) constraint instead
+    // of the old separate findMany roundtrip — one fewer round trip per
+    // import. Postgres silently drops rows whose (userId, word) already
+    // exists. The chunk size keeps each INSERT under Postgres' 65,535
+    // parameter cap (500 rows × 8 cols = 4,000 params).
+    const CHUNK = 500;
+    let added = 0;
+    for (let i = 0; i < rows.length; i += CHUNK) {
+      const chunk = rows.slice(i, i + CHUNK);
+      const result = await prisma.vocabCard.createMany({
+        data: chunk,
+        skipDuplicates: true,
+      });
+      added += result.count;
+    }
+    const tInsert = Date.now();
+
+    console.log(
+      `[import-set] setId=${body.setId} rows=${rows.length} added=${added} ` +
+        `t_auth=${tAuth - tStart}ms t_build=${tRows - tAuth}ms ` +
+        `t_insert=${tInsert - tRows}ms t_total=${tInsert - tStart}ms`
+    );
+
+    return Response.json({
+      added,
+      skipped: rows.length - added,
+      total: rows.length,
+      dailyLimit: perDay,
+    });
+  } catch (err) {
+    // Always return JSON — without this catch, an exception leaves the
+    // response body empty and the client errors with "Unexpected end of
+    // JSON input" instead of a useful diagnostic.
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[import-set] failed after ${Date.now() - tStart}ms:`, err);
+    return Response.json(
+      { error: "Import failed", detail: message },
+      { status: 500 }
+    );
+  }
 }
