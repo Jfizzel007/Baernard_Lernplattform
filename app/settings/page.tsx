@@ -30,7 +30,10 @@ import {
   Globe,
   KeyRound,
   ChevronDown,
+  AlertTriangle,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 import {
   useUserStore,
@@ -69,7 +72,12 @@ export default function SettingsPage() {
   const { play } = useTtsPlayer();
   const [previewing, setPreviewing] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportingAnki, setExportingAnki] = useState(false);
   const [restaggering, setRestaggering] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const router = useRouter();
 
   const previewVoice = async () => {
     if (previewing) return;
@@ -86,6 +94,69 @@ export default function SettingsPage() {
       });
     } finally {
       setPreviewing(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    // The confirmation word is locale-specific so we don't accidentally
+    // make a German user type an English word — t.settings.deleteAccountWord
+    // returns the literal the user has to retype.
+    if (deleteConfirm.trim().toUpperCase() !== t.settings.deleteAccountWord) {
+      toast({ variant: "error", title: t.settings.deleteAccountMismatch });
+      return;
+    }
+    setDeletingAccount(true);
+    try {
+      const res = await fetch("/api/user/delete", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error ?? data.detail ?? "Delete failed");
+      }
+      // Sign out locally so the browser state matches reality; the server
+      // already wiped both Prisma + Supabase Auth.
+      try {
+        const sb = createSupabaseBrowserClient();
+        await sb.auth.signOut();
+      } catch {
+        /* best-effort — server state is already gone */
+      }
+      router.replace("/");
+      router.refresh();
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: t.settings.deleteAccountFailed,
+        description: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  const exportAnki = async () => {
+    setExportingAnki(true);
+    try {
+      const res = await fetch("/api/vocab/export-anki");
+      if (!res.ok) throw new Error("Anki export failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.download = `baernard-anki-${stamp}.tsv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast({ variant: "success", title: t.settings.ankiExportDone });
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: t.settings.ankiExportFailed,
+        description: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setExportingAnki(false);
     }
   };
 
@@ -303,14 +374,27 @@ export default function SettingsPage() {
         title={t.settings.dataTitle}
         desc={t.settings.dataDesc}
       >
-        <Button onClick={exportData} disabled={exporting}>
-          {exporting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="h-4 w-4" />
-          )}
-          {t.settings.exportBtn}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={exportData} disabled={exporting}>
+            {exporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {t.settings.exportBtn}
+          </Button>
+          <Button onClick={exportAnki} disabled={exportingAnki} variant="outline">
+            {exportingAnki ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {t.settings.ankiExportBtn}
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t.settings.ankiExportHint}
+        </p>
         <div className="pt-3">
           <CostEstimate />
         </div>
@@ -328,6 +412,67 @@ export default function SettingsPage() {
           <Trash2 className="h-4 w-4" />
           {t.settings.replayOnboarding}
         </Button>
+      </SettingsCard>
+
+      {/* Danger Zone — account deletion. Separate card so it visually
+          stands apart from the routine maintenance section above. */}
+      <SettingsCard
+        id="danger"
+        icon={AlertTriangle}
+        title={t.settings.deleteAccountTitle}
+        desc={t.settings.deleteAccountDesc}
+        warning
+      >
+        {deleteOpen ? (
+          <div className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+            <p className="text-sm font-medium text-destructive">
+              {t.settings.deleteAccountWarning}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t.settings.deleteAccountTypeHint(t.settings.deleteAccountWord)}
+            </p>
+            <Input
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              placeholder={t.settings.deleteAccountWord}
+              autoCapitalize="characters"
+              spellCheck={false}
+              disabled={deletingAccount}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="destructive"
+                onClick={deleteAccount}
+                disabled={
+                  deletingAccount ||
+                  deleteConfirm.trim().toUpperCase() !== t.settings.deleteAccountWord
+                }
+              >
+                {deletingAccount ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4" />
+                )}
+                {t.settings.deleteAccountConfirm}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setDeleteOpen(false);
+                  setDeleteConfirm("");
+                }}
+                disabled={deletingAccount}
+              >
+                {t.common.cancel}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+            <Trash2 className="h-4 w-4" />
+            {t.settings.deleteAccountBtn}
+          </Button>
+        )}
       </SettingsCard>
     </div>
   );

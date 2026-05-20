@@ -1057,6 +1057,23 @@ const en: Dictionary = {
     exportBtn: "Download backup",
     exportDone: "Backup saved",
     exportFailed: "Export failed",
+    ankiExportBtn: "Export for Anki",
+    ankiExportHint:
+      "Open the TSV file in Anki via File → Import (Fields separated by Tab). Six columns: word, translation, definition, example, level, tags.",
+    ankiExportDone: "Anki file saved",
+    ankiExportFailed: "Anki export failed",
+    deleteAccountTitle: "Delete account",
+    deleteAccountDesc:
+      "Irreversible: vocabulary, reviews, conversations, API keys and your account get wiped. You'll be signed out immediately.",
+    deleteAccountBtn: "Delete account…",
+    deleteAccountWarning:
+      "This can't be undone. All your data is gone instantly.",
+    deleteAccountWord: "DELETE",
+    deleteAccountTypeHint: (word: string) =>
+      `Type "${word}" below to confirm.`,
+    deleteAccountConfirm: "Delete permanently",
+    deleteAccountMismatch: "Confirmation word doesn't match.",
+    deleteAccountFailed: "Account deletion failed",
     miscTitle: "Misc",
     miscDesc: "Replay tour or other maintenance.",
     apiKeysTitle: "API keys",

@@ -240,14 +240,20 @@ export function Flashcard({ card, onRate, disabled }: FlashcardProps) {
             )}
             <Button onClick={() => setRevealed(true)} size="lg">
               {t.review.showAnswer}
+              <kbd className="ml-2 hidden rounded border border-current/30 bg-background/30 px-1.5 py-0.5 text-[10px] font-mono opacity-70 sm:inline-block">
+                Space
+              </kbd>
             </Button>
             <button
               type="button"
               onClick={() => onRate(4, { shortcut: true })}
               disabled={disabled}
-              className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-primary hover:underline disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-primary hover:underline disabled:opacity-50"
             >
               {t.review.knowAlready}
+              <kbd className="hidden rounded border border-current/30 px-1 text-[9px] font-mono opacity-70 sm:inline-block">
+                K
+              </kbd>
             </button>
           </div>
         )}

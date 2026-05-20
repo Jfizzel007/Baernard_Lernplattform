@@ -1061,6 +1061,23 @@ const de = {
     exportBtn: "Backup herunterladen",
     exportDone: "Backup gespeichert",
     exportFailed: "Export fehlgeschlagen",
+    ankiExportBtn: "Für Anki exportieren",
+    ankiExportHint:
+      "Die TSV-Datei kannst du in Anki über Datei → Importieren öffnen (Felder durch Tabulator getrennt). 6 Spalten: Wort, Übersetzung, Definition, Beispiel, Niveau, Tags.",
+    ankiExportDone: "Anki-Datei gespeichert",
+    ankiExportFailed: "Anki-Export fehlgeschlagen",
+    deleteAccountTitle: "Konto löschen",
+    deleteAccountDesc:
+      "Unwiderruflich: Vokabeln, Reviews, Konversationen, API-Schlüssel und Account werden gelöscht. Du wirst direkt ausgeloggt.",
+    deleteAccountBtn: "Konto löschen…",
+    deleteAccountWarning:
+      "Das kann nicht rückgängig gemacht werden. Alle deine Daten sind sofort weg.",
+    deleteAccountWord: "LÖSCHEN",
+    deleteAccountTypeHint: (word: string) =>
+      `Zur Bestätigung tippe „${word}" in das Feld unten.`,
+    deleteAccountConfirm: "Endgültig löschen",
+    deleteAccountMismatch: "Bestätigungs-Wort stimmt nicht.",
+    deleteAccountFailed: "Konto-Löschung fehlgeschlagen",
     miscTitle: "Sonstiges",
     miscDesc: "Tour zurücksetzen oder andere Wartung.",
     apiKeysTitle: "API-Schlüssel",
