@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Pencil, Trash2, Search, Library } from "lucide-react";
+import { Sparkles, Pencil, Trash2, Search, Library, CheckSquare, Square, AlertCircle } from "lucide-react";
 import { CEFR_LEVELS, CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
 import { cn, formatRelative } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
@@ -56,6 +56,9 @@ export function VocabularyContent({
   const [levelFilter, setLevelFilter] = useState<Set<CefrLevel>>(new Set());
   const [editing, setEditing] = useState<VocabCardView | null>(null);
   const [sortMode, setSortMode] = useState<"due" | "frequency" | "alphabet">("due");
+  // Multi-select state for bulk-delete. Empty set = no selection mode.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const filterActive = levelFilter.size > 0;
   const toggleLevel = (lvl: CefrLevel) => {
@@ -127,6 +130,45 @@ export function VocabularyContent({
     toast({ variant: "success", title: t.vocabulary.editSaved });
   };
 
+  const toggleSelected = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleBulkDelete = async () => {
+    if (selected.size === 0) return;
+    if (!confirm(t.vocabulary.bulkDeleteConfirm(selected.size))) return;
+    setBulkDeleting(true);
+    try {
+      const ids = [...selected];
+      const res = await fetch("/api/vocab/bulk-delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Bulk delete failed");
+      setCards((prev) => prev.filter((c) => !selected.has(c.id)));
+      setSelected(new Set());
+      toast({
+        variant: "success",
+        title: t.vocabulary.bulkDeleted(data.deleted ?? ids.length),
+      });
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: t.vocabulary.bulkDeleteFailed,
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
   const handleDelete = async (card: VocabCardView) => {
     if (!confirm(t.vocabulary.deleteConfirm(card.word))) return;
     const res = await fetch(`/api/vocab/${card.id}`, { method: "DELETE" });
@@ -147,11 +189,17 @@ export function VocabularyContent({
             {t.vocabulary.summary(totalCount ?? cards.length, dueCount)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline">
             <Link href="/vocabulary/sets">
               <Library className="h-4 w-4" />
               {t.vocabulary.browseSets}
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/vocabulary/forgotten">
+              <AlertCircle className="h-4 w-4" />
+              {t.vocabulary.forgottenLink}
             </Link>
           </Button>
           <Button asChild disabled={effectiveDueCount === 0 && goalReached}>
@@ -222,6 +270,33 @@ export function VocabularyContent({
             </div>
           </div>
 
+          {selected.size > 0 && (
+            <div className="sticky top-4 z-20 flex items-center justify-between rounded-lg border bg-card/95 px-4 py-2 shadow-md backdrop-blur">
+              <span className="text-sm font-medium">
+                {t.vocabulary.bulkSelected(selected.size)}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelected(new Set())}
+                  disabled={bulkDeleting}
+                >
+                  {t.vocabulary.bulkClear}
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleBulkDelete}
+                  disabled={bulkDeleting}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {t.vocabulary.bulkDelete}
+                </Button>
+              </div>
+            </div>
+          )}
+
           {filtered.length === 0 ? (
             <p className="rounded-md border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
               {t.vocabulary.noMatch}
@@ -230,9 +305,40 @@ export function VocabularyContent({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((c) => {
                 const due = new Date(c.nextReviewAt).getTime() <= now;
+                const isSelected = selected.has(c.id);
                 return (
-                  <Card key={c.id} className="neon-card group overflow-hidden">
-                    <CardHeader className="pb-3">
+                  <Card
+                    key={c.id}
+                    className={cn(
+                      "neon-card group relative overflow-hidden transition-shadow",
+                      isSelected && "ring-2 ring-primary"
+                    )}
+                  >
+                    {/* Selection checkbox — top-left. Always faintly visible
+                        so the user discovers bulk-mode; lights up on hover
+                        and stays solid once selection is non-empty. */}
+                    <button
+                      type="button"
+                      onClick={() => toggleSelected(c.id)}
+                      className={cn(
+                        "absolute left-2 top-2 z-10 rounded p-1 text-muted-foreground transition-opacity",
+                        isSelected
+                          ? "text-primary opacity-100"
+                          : selected.size > 0
+                            ? "opacity-100 hover:text-foreground"
+                            : "opacity-40 hover:opacity-100"
+                      )}
+                      aria-label={
+                        isSelected ? t.vocabulary.bulkDeselect : t.vocabulary.bulkSelect
+                      }
+                    >
+                      {isSelected ? (
+                        <CheckSquare className="h-4 w-4" />
+                      ) : (
+                        <Square className="h-4 w-4" />
+                      )}
+                    </button>
+                    <CardHeader className="pb-3 pl-9">
                       <div className="flex items-start justify-between gap-2">
                         <CardTitle className="text-lg">{c.word}</CardTitle>
                         <Badge

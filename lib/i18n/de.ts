@@ -123,6 +123,9 @@ const de = {
         asking_directions: "Nach dem Weg fragen (du = Tourist:in, KI = Einheimische:r)",
         phone_complaint: "Hotline anrufen (du = Kund:in, KI = Support)",
         business_meeting: "Business-Meeting (du = Projektleitung, KI = Vorgesetzte:r)",
+        bank_call: "Anruf bei der Bank (du = Kund:in, KI = Bank-Berater:in)",
+        restaurant_complaint: "Beschwerde im Restaurant (du = Gast, KI = Kellner:in)",
+        first_date: "Erstes Date (du = Date, KI = Date)",
       },
     },
     mic: {
@@ -308,9 +311,19 @@ const de = {
           ? "Tagesziel erreicht"
           : "Mehr lernen",
     browseSets: "Wortlisten",
+    forgottenLink: "Schwächen",
+    bulkSelect: "Auswählen",
+    bulkDeselect: "Abwählen",
+    bulkSelected: (n: number) => `${n} ${n === 1 ? "Karte" : "Karten"} ausgewählt`,
+    bulkClear: "Auswahl aufheben",
+    bulkDelete: "Löschen",
+    bulkDeleteConfirm: (n: number) =>
+      `${n} ${n === 1 ? "Karte" : "Karten"} wirklich löschen?`,
+    bulkDeleted: (n: number) => `${n} ${n === 1 ? "Karte" : "Karten"} gelöscht`,
+    bulkDeleteFailed: "Massen-Löschen fehlgeschlagen",
     emptyTitle: "Noch keine Wörter gespeichert",
     emptyDesc:
-      "Starte eine Unterhaltung, dann klick auf 'Wort speichern' bei einer KI-Nachricht, um eine Karte anzulegen.",
+      "Starte eine Unterhaltung und klick bei einer KI-Nachricht auf 'Wort speichern', um eine Karte anzulegen.",
     startConversation: "Unterhaltung starten",
     dueNow: "Jetzt fällig",
     nextReview: (when: string) => `Nächste Wiederholung ${when}`,
@@ -341,12 +354,23 @@ const de = {
     noImageYet: "Noch kein Bild — generiere eines mit DALL-E",
     imageFailed: "Bild-Generierung fehlgeschlagen",
   },
+  forgotten: {
+    title: "Deine Schwächen",
+    subtitle:
+      "Die Wörter, bei denen du am häufigsten daneben gelegen hast. Hier konzentrieren spart später Zeit.",
+    emptyTitle: "Keine Schwächen — top!",
+    emptyDesc:
+      "Du hast bisher kein Wort wirklich verbockt. Sobald du Karten reviewst und ein paar mal 'Nochmal' oder 'Schwer' klickst, tauchen sie hier auf.",
+    errorRate: (pct: number) => `${pct}% Fehlerquote`,
+    reviewStats: (wrong: number, total: number) =>
+      `${wrong} von ${total} Reviews daneben`,
+  },
   review: {
     title: "Tägliche Wiederholung",
     counter: (i: number, total: number, reviewed: number) =>
       `Karte ${i} von ${total} · ${reviewed} bearbeitet`,
     showAnswer: "Antwort zeigen",
-    recallHint: "Versuche, dich an die Bedeutung zu erinnern, dann aufdecken.",
+    recallHint: "Erst überlegen, dann aufdecken.",
     translation: "Übersetzung",
     definition: "Definition",
     example: "Beispiel",
@@ -369,7 +393,7 @@ const de = {
     notYet: "Noch nicht ganz",
     doneTitle: "Fertig!",
     doneText: (n: number) => `${n} ${n === 1 ? "Karte" : "Karten"} heute bearbeitet`,
-    doneSubtext: "Super Disziplin. Bis morgen.",
+    doneSubtext: "Stark durchgezogen. Bis morgen!",
     recommendDoCloze: {
       title: (lvl: string) => `Du beherrschst ${lvl} schon — fast fertig!`,
       desc: (known: number, total: number) =>
@@ -384,12 +408,12 @@ const de = {
     },
     recommendAlreadyPassed: {
       title: (lvl: string) => `${lvl} ist schon bestanden 🎉`,
-      desc: "Du beherrschst dieses Niveau. Probier doch das nächste — neue Wortliste laden, dann ran an den Test.",
+      desc: "Du beherrschst dieses Niveau. Schnapp dir das nächste — neue Wortliste laden und ab in den Test.",
       cta: "Zum Lessons-Hub",
     },
     allCaughtUp: "Alles erledigt",
     allCaughtUpDesc:
-      "Aktuell ist keine Karte fällig. Speicher mehr Wörter aus dem Chat — oder schau morgen wieder rein.",
+      "Gerade ist nichts fällig. Speicher neue Wörter aus dem Chat oder schau morgen wieder vorbei.",
     viewAll: "Alle Karten ansehen",
   },
   lessons: {
@@ -424,7 +448,7 @@ const de = {
       multipleChoiceLabel: "Mit Antwort-Auswahl (leichter, ideal für A1/A2)",
       gradeFailedTitle: "Auswertung konnte nicht gelesen werden",
       gradeFailedHint:
-        "Die KI hat eine ungültige Antwort produziert. Klick einfach 'Nochmal versuchen' — meistens klappt der zweite Versuch.",
+        "Die KI hat eine ungültige Antwort geliefert. Einfach auf 'Nochmal versuchen' klicken — der zweite Versuch klappt meist.",
       errorDetails: "Technische Details",
       retryGrade: "Nochmal versuchen",
     },
@@ -477,7 +501,7 @@ const de = {
       modeComprehension: "Verständnis",
       modeDictation: "Diktat",
       dictationLabel: "Tippe was du hörst",
-      dictationHint: "Drück 'Abspielen' und tippe den Text Wort für Wort. Kleine Tippfehler sind ok, die Vergleich-Toleranz nimmt Rücksicht.",
+      dictationHint: "Drück auf 'Abspielen' und tippe den Text Wort für Wort. Kleine Tippfehler sind okay — die Auswertung ist tolerant.",
       dictationPlaceholder: "Hier tippen…",
       dictationCheck: "Prüfen",
       dictationRetry: "Nochmal versuchen",
@@ -523,14 +547,14 @@ const de = {
       vocabulary: "Wortschatz",
       organization: "Struktur",
       taskCompletion: "Aufgabe",
-      issuesLabel: "Fehler im Detail",
+      issuesLabel: "Fehler im Einzelnen",
       improvedLabel: "Verbesserte Version",
       tryAnother: "Neue Aufgabe",
     },
     grammar: {
       cardTitle: "Grammatik-Nachschlagewerk",
       cardDesc:
-        "Erklärungen zu allen wichtigen Grammatik-Themen pro Niveau — a/an, Zeiten, Konditionalsätze, Pronomen und mehr. Pro Thema starten direkt ein Übungs-Drill.",
+        "Erklärungen zu allen wichtigen Grammatik-Themen pro Niveau — a/an, Zeiten, Konditionalsätze, Pronomen und mehr. Zu jedem Thema gibt's direkt einen Übungs-Drill.",
       startBtn: "Themen ansehen",
       intro:
         "Jede Karte erklärt eine Regel mit Beispielen. Such nach einem Thema oder filter nach deinem Niveau.",
@@ -582,7 +606,7 @@ const de = {
     voiceJournal: {
       cardTitle: "Sprech-Tagebuch",
       cardDesc:
-        "Sprich 1–2 Minuten frei auf Englisch über deinen Tag. Whisper transkribiert, KI gibt Coaching-Feedback. Stärkster Output-Trainer.",
+        "Sprich 1–2 Minuten frei auf Englisch über deinen Tag. Whisper transkribiert, die KI gibt Feedback. Das beste Sprechtraining der App.",
       startBtn: "Loslegen",
       title: "Sprech-Tagebuch",
       intro:
@@ -590,7 +614,7 @@ const de = {
       promptLabel: "Heute über",
       nextPrompt: "Anderes Thema",
       tapToStart: "Auf Mikro tippen zum Aufnehmen",
-      tip: "Tipp: Sprich natürlich, mach Fehler — die KI hilft dir nachher beim Aufräumen.",
+      tip: "Tipp: Sprich natürlich und mach ruhig Fehler — die KI räumt nachher auf.",
       transcribing: "Transkribiere…",
       coaching: "KI gibt Feedback…",
       transcript: "Was du gesagt hast",
@@ -606,7 +630,7 @@ const de = {
     mixed: {
       cardTitle: "Bunte Runde",
       cardDesc:
-        "Eine durchmischte Session aus Verben, Kollokationen und Vokabeln. Wissenschaftlich der stärkste Lerneffekt — Interleaving schlägt Blocking.",
+        "Eine gemischte Runde aus Verben, Kollokationen und Vokabeln. Bringt den stärksten Lerneffekt — Mischen schlägt Blockweise-Lernen.",
       startBtn: "Bunte Runde starten",
       title: "Bunte Runde",
       empty: "Keine Karten zum Mischen — leg erst Vokabeln an oder importiere ein Set.",
@@ -627,7 +651,7 @@ const de = {
     translation: {
       cardTitle: "Übersetzungs-Drill",
       cardDesc:
-        "Übersetze deutsche Sätze ins Englische. Aktive Produktion = stärkster Lerneffekt. KI bewertet jeden Satz mit Tipps.",
+        "Übersetze deutsche Sätze ins Englische. Selber formulieren bringt am meisten — die KI bewertet jeden Satz und gibt Tipps.",
       startBtn: "Übersetzen",
       intro:
         "Du bekommst 5 deutsche Sätze, die du auf Englisch tippst. Die KI prüft auf Grammatik, Wortwahl, typische DE-Lerner-Fehler.",
@@ -635,7 +659,7 @@ const de = {
       generating: "Generiere…",
       generateFailed: "Generierung fehlgeschlagen",
       headline: "Übersetze ins Englische",
-      instructions: "Tippe deine Übersetzung. Die Hinweise unter jedem Satz sagen, worauf du achten sollst.",
+      instructions: "Tippe deine Übersetzung. Die Hinweise unter jedem Satz zeigen, worauf du achten solltest.",
       topicPlaceholder: "Optional: Thema (z. B. 'Reisen', 'Arbeit', 'Restaurant')",
       answerPlaceholder: "Deine Übersetzung…",
       cancel: "Abbrechen",
@@ -649,7 +673,7 @@ const de = {
     collocations: {
       cardTitle: "Kollokationen",
       cardDesc:
-        "Feste Wortverbindungen wie 'make a decision' oder 'depend on' — wo Deutsche oft die falsche Präposition oder das falsche Verb wählen. Lernen + Drill.",
+        "Feste Wortverbindungen wie 'make a decision' oder 'depend on' — genau dort, wo Deutsche oft die falsche Präposition oder das falsche Verb erwischen. Lernen + Drill.",
       startBtn: "Kollokationen ansehen",
       modeStudy: "Lernen",
       modeDrill: "Drill",
@@ -690,7 +714,7 @@ const de = {
     sets: {
       cardTitle: "Vorgegebene Wortlisten",
       cardDesc:
-        "Offizielle Cambridge-YLE-Wortlisten (Pre A1 Starters, A1 Movers, A2 Flyers) sowie eigene kuratierte Pakete. Mit einem Klick in FSRS importieren.",
+        "Offizielle Cambridge-YLE-Wortlisten (Pre A1 Starters, A1 Movers, A2 Flyers) plus eigene Pakete. Mit einem Klick in deine Karten übernehmen.",
       browse: "Listen ansehen",
       addAll: (n: number) => `${n} Wörter hinzufügen`,
       adding: "Füge hinzu…",
@@ -751,7 +775,7 @@ const de = {
     summaryLabel: "Zusammenfassung",
     strengthsLabel: "Stärken",
     weaknessesLabel: "Schwächen",
-    perItemLabel: "Aufgaben im Detail",
+    perItemLabel: "Aufgaben einzeln",
     achievementUnlocked: (lvl: string) => `🎉 ${lvl} freigeschaltet!`,
     nextLevelHint: (lvl: string) => `Du kannst dich jetzt auf ${lvl} einstellen.`,
     tryAgain: "Erneut versuchen",
@@ -792,7 +816,7 @@ const de = {
   audioOnly: {
     title: "Audio-Modus",
     subtitle:
-      "Hände-frei lernen — perfekt fürs Pendeln, Sport oder beim Kochen. Karten werden automatisch vorgelesen.",
+      "Freihändig lernen — perfekt fürs Pendeln, beim Sport oder Kochen. Karten werden automatisch vorgelesen.",
     modeTitle: "Audio-Player",
     modeDesc:
       "Wähle Quelle und Modus, dann auf Play. Der Player läuft automatisch durch.",
@@ -819,14 +843,14 @@ const de = {
     emptyDue: "Aktuell sind keine Karten fällig. Wechsle auf 'Alle' oder 'Zufällig'.",
     playFailed: "Wiedergabe fehlgeschlagen",
     tipsTitle: "💡 So holst du das Maximum raus:",
-    tip1: "Versuche bei jedem Wort die Übersetzung im Kopf zu sagen, BEVOR sie kommt.",
+    tip1: "Sag dir die Übersetzung im Kopf vor, BEVOR sie kommt.",
     tip2: "'Wort + Beispiel' ist der stärkste Modus — Kontext sitzt besser im Gedächtnis.",
     tip3: "Beim Spazieren/Pendeln läuft der Player auch im Hintergrund weiter.",
   },
   reader: {
     title: "Reader",
     subtitle:
-      "Importiere englische Texte und lerne mit ihnen. Klick auf jedes Wort, um es als bekannt, lernend oder unbekannt zu markieren.",
+      "Importiere englische Texte und lerne mit ihnen. Klick auf einzelne Wörter, um sie als bekannt, lernend oder unbekannt zu markieren.",
     importNew: "Text importieren",
     cancelImport: "Abbrechen",
     formTitle: "Neuen Text speichern",
@@ -901,7 +925,7 @@ const de = {
   weaknesses: {
     title: "Deine 3 größten Schwächen",
     subtitle: (n: number): string =>
-      `Aus ${n} Korrekturen. Tipp: gezielt üben spart Zeit.`,
+      `Basiert auf ${n} Korrekturen. Tipp: Gezielt üben spart Zeit.`,
     refresh: "Neu analysieren",
     failed: "Analyse fehlgeschlagen",
     analysing: "Analysiere deine Schwachstellen…",
@@ -910,7 +934,7 @@ const de = {
   mastery: {
     loading: "Berechne Wortschatz-Masterschaft…",
     activeWordsLabel: (total: number): string =>
-      `Wörter sitzen langfristig (von ${total} insgesamt)`,
+      `Wörter sitzen langfristig (von insgesamt ${total})`,
     tier: {
       new: "Neu",
       learning: "Lernend",
@@ -1048,7 +1072,7 @@ const de = {
     apiKeysInvalidOpenai: "OpenAI-Schlüssel ungültig. Hast du ihn richtig kopiert?",
     apiKeysHelpToggle: "Wie hole ich mir Schlüssel?",
     apiKeysHelpBody: "Anthropic: console.anthropic.com → Settings → API Keys → 'Create Key'. OpenAI: platform.openai.com/api-keys → 'Create new secret key'. Du brauchst auf beiden Plattformen ein paar Dollar Guthaben (Pay-As-You-Go), bevor die Keys funktionieren.",
-    apiKeysCostHint: "Eine Conversation kostet typisch 1-3 Cent. Du siehst die Kosten in den Anbieter-Dashboards.",
+    apiKeysCostHint: "Eine Unterhaltung kostet typischerweise 1–3 Cent. Die echten Kosten siehst du im Dashboard des Anbieters.",
     replayOnboarding: "Onboarding-Tour erneut zeigen",
     onboardingReset: "Tour zurückgesetzt — beim nächsten Reload erscheint sie wieder.",
     costsTitle: "Kosten-Schätzung",
@@ -1088,7 +1112,7 @@ const de = {
     nextUpHint: "Tipp: Alle 6 Lernformate findest du unter 'Lektionen'.",
     featureChat: "Chat mit der KI auf deinem Niveau, mit Korrekturen",
     featureVocab: "Vokabeln aus dem Chat retten + täglich wiederholen (FSRS)",
-    featureTest: "Niveau-Test als 'offizieller' Beweis dass du A1/A2/… kannst",
+    featureTest: "Niveau-Test als 'offizieller' Beweis, dass du A1/A2/… draufhast",
     skipAll: "Überspringen",
     next: "Weiter",
     takeQuizBtn: "Schnell-Test (5 Fragen) starten",

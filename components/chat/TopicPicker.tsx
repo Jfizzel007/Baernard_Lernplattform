@@ -19,6 +19,9 @@ import {
   MapPinned,
   PhoneCall,
   Users,
+  CreditCard,
+  UtensilsCrossed,
+  Heart,
 } from "lucide-react";
 import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
 import { ROLEPLAY_PRESETS } from "@/lib/ai/prompts/conversationSystemPrompt";
@@ -42,6 +45,9 @@ const ROLEPLAY_ICONS: Record<string, typeof Coffee> = {
   asking_directions: MapPinned,
   phone_complaint: PhoneCall,
   business_meeting: Users,
+  bank_call: CreditCard,
+  restaurant_complaint: UtensilsCrossed,
+  first_date: Heart,
 };
 
 export function TopicPicker({ level, onStart }: TopicPickerProps) {

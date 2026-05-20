@@ -126,6 +126,9 @@ const en: Dictionary = {
         asking_directions: "Asking for directions (you = tourist, AI = local)",
         phone_complaint: "Calling support (you = customer, AI = agent)",
         business_meeting: "Business meeting (you = project lead, AI = manager)",
+        bank_call: "Calling your bank (you = customer, AI = bank advisor)",
+        restaurant_complaint: "Complaint at a restaurant (you = customer, AI = waiter)",
+        first_date: "First date (you = on a date, AI = your date)",
       },
     },
     mic: {
@@ -306,6 +309,16 @@ const en: Dictionary = {
           ? "Daily goal reached"
           : "Keep learning",
     browseSets: "Word lists",
+    forgottenLink: "Weak spots",
+    bulkSelect: "Select",
+    bulkDeselect: "Deselect",
+    bulkSelected: (n: number) => `${n} card${n === 1 ? "" : "s"} selected`,
+    bulkClear: "Clear selection",
+    bulkDelete: "Delete",
+    bulkDeleteConfirm: (n: number) =>
+      `Really delete ${n} card${n === 1 ? "" : "s"}?`,
+    bulkDeleted: (n: number) => `${n} card${n === 1 ? "" : "s"} deleted`,
+    bulkDeleteFailed: "Bulk delete failed",
     emptyTitle: "No words saved yet",
     emptyDesc:
       "Start a conversation, then click Save word on any AI message to add a card.",
@@ -338,6 +351,17 @@ const en: Dictionary = {
     removeImage: "Remove image",
     noImageYet: "No image yet — generate one with DALL-E",
     imageFailed: "Image generation failed",
+  },
+  forgotten: {
+    title: "Your weak spots",
+    subtitle:
+      "The words you keep getting wrong. Focusing here saves time later on.",
+    emptyTitle: "No weak spots — nice!",
+    emptyDesc:
+      "You haven't truly slipped on any word yet. As soon as you review cards and tap 'Again' or 'Hard' a few times, they'll show up here.",
+    errorRate: (pct: number) => `${pct}% wrong`,
+    reviewStats: (wrong: number, total: number) =>
+      `${wrong} of ${total} reviews off`,
   },
   review: {
     title: "Daily review",
