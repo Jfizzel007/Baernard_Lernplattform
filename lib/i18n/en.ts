@@ -264,6 +264,8 @@ const en: Dictionary = {
     title: "Install Bärnard as an app",
     bodyAndroid:
       "One tap to your home screen — no app store, no storage hit.",
+    bodyAndroidFallback:
+      "Open the browser menu (⋮ top right) → 'Install app' or 'Add to Home Screen'.",
     bodyIos: "Tap",
     bodyIosSteps: "in Safari → 'Add to Home Screen'.",
     installBtn: "Install",

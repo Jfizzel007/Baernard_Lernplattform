@@ -51,54 +51,59 @@ function isStandalone(): boolean {
   );
 }
 
+function isMobile(): boolean {
+  if (typeof window === "undefined") return false;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(window.navigator.userAgent);
+}
+
 export function PWAInstallPrompt() {
   const t = useT();
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
-  const [showIosHint, setShowIosHint] = useState(false);
-  const [dismissed, setDismissed] = useState(true); // start hidden — flipped after we check storage
+  const [visible, setVisible] = useState(false);
+  const [iosHint, setIosHint] = useState(false);
 
   useEffect(() => {
     if (isStandalone()) return; // already installed
     if (localStorage.getItem(DISMISSED_KEY)) return; // user said no
-    setDismissed(false);
+    // Only show on mobile — desktop installs are nichey and the banner
+    // would just be in the way.
+    if (!isMobile()) return;
 
-    // Android Chrome path: capture the event and stash for later.
+    // Show banner immediately with a fallback hint. If Chrome later fires
+    // `beforeinstallprompt`, the button upgrades to the native dialog
+    // automatically. The previous version waited for the event and
+    // therefore showed nothing on visits where Chrome's engagement
+    // heuristics decided the user hadn't "earned" the prompt yet.
+    setVisible(true);
+    if (isIosSafari()) setIosHint(true);
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
-
-    // iOS Safari path: no event ever fires, but we can show a hint
-    // banner with manual instructions.
-    if (isIosSafari()) setShowIosHint(true);
-
     return () =>
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
   }, []);
 
   const dismiss = () => {
     localStorage.setItem(DISMISSED_KEY, "1");
-    setDismissed(true);
+    setVisible(false);
   };
 
   const install = async () => {
     if (!deferredPrompt) return;
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
-    // Whether the user accepted or dismissed the native dialog, we're
-    // done — Chrome won't fire beforeinstallprompt again in this session.
     setDeferredPrompt(null);
     if (outcome === "accepted") {
       localStorage.setItem(DISMISSED_KEY, "1");
-      setDismissed(true);
+      setVisible(false);
     }
   };
 
-  if (dismissed) return null;
-  // No Android prompt available AND not iOS Safari → nothing to offer.
-  if (!deferredPrompt && !showIosHint) return null;
+  if (!visible) return null;
 
   return (
     <div className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-md rounded-lg border bg-card shadow-lg sm:inset-x-auto sm:right-4 sm:bottom-4">
@@ -110,11 +115,15 @@ export function PWAInstallPrompt() {
             <p className="text-xs text-muted-foreground">
               {t.pwaInstall.bodyAndroid}
             </p>
-          ) : (
+          ) : iosHint ? (
             <p className="text-xs text-muted-foreground">
               {t.pwaInstall.bodyIos}{" "}
               <Share className="inline h-3 w-3" />{" "}
               {t.pwaInstall.bodyIosSteps}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {t.pwaInstall.bodyAndroidFallback}
             </p>
           )}
           {deferredPrompt && (

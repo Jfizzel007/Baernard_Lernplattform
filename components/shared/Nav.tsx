@@ -32,8 +32,9 @@ export function Nav() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+    <>
+      <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
         <Link
           href="/"
           className="flex items-center gap-2 text-base font-semibold tracking-tight"
@@ -99,9 +100,14 @@ export function Nav() {
         >
           <Menu className="h-5 w-5" />
         </button>
-      </div>
+        </div>
+      </header>
 
-      {/* Mobile drawer */}
+      {/* Mobile drawer — rendered OUTSIDE the <header> on purpose. The
+          header's backdrop-blur makes it a containing block for
+          position:fixed descendants, which would clip the drawer to
+          the header's rectangle. Sibling placement lets the drawer's
+          fixed positioning bind to the viewport instead. */}
       {mobileOpen && (
         <MobileDrawer
           links={links}
@@ -109,7 +115,7 @@ export function Nav() {
           onClose={() => setMobileOpen(false)}
         />
       )}
-    </header>
+    </>
   );
 }
 

@@ -261,6 +261,8 @@ const de = {
     title: "Bärnard als App installieren",
     bodyAndroid:
       "Mit einem Klick auf den Startbildschirm — kein App-Store-Umweg, kein Speicherplatz.",
+    bodyAndroidFallback:
+      "Browser-Menü (⋮ oben rechts) öffnen → 'App installieren' oder 'Zum Startbildschirm hinzufügen'.",
     bodyIos: "Tippe auf",
     bodyIosSteps: "in Safari → 'Zum Home-Bildschirm'.",
     installBtn: "Installieren",
