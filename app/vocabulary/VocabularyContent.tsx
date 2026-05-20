@@ -271,7 +271,9 @@ export function VocabularyContent({
           </div>
 
           {selected.size > 0 && (
-            <div className="sticky top-4 z-20 flex items-center justify-between rounded-lg border bg-card/95 px-4 py-2 shadow-md backdrop-blur">
+            // sticky below the h-14 Nav (which is sticky top-0 z-40); without
+            // top-16 the bulk bar slides under the Nav and becomes invisible.
+            <div className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card/95 px-4 py-2 shadow-md backdrop-blur">
               <span className="text-sm font-medium">
                 {t.vocabulary.bulkSelected(selected.size)}
               </span>

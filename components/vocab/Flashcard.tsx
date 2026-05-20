@@ -172,7 +172,7 @@ export function Flashcard({ card, onRate, disabled }: FlashcardProps) {
                 "{card.exampleSentence}"
               </p>
             </div>
-            <div className="grid grid-cols-4 gap-2 pt-2">
+            <div className="grid grid-cols-2 gap-2 pt-2 sm:grid-cols-4">
               {ratings.map((r) => (
                 <button
                   key={r.rating}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { AppChrome } from "@/components/shared/AppChrome";
@@ -8,6 +8,34 @@ export const metadata: Metadata = {
   title: "Bärnard — English at your level",
   description:
     "A personal English learning app: AI conversation, spaced-repetition vocab, and audio practice across CEFR A1–C2.",
+  // PWA: icons + apple-specific meta. The /manifest.webmanifest itself
+  // is emitted by app/manifest.ts and auto-linked by Next.js.
+  icons: {
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Bärnard",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  // Theme colour controls the Android browser chrome tint and the
+  // iOS Safari status-bar background once installed.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf4e6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0a14" },
+  ],
+  // Prevents iOS from zooming the page on tap-focus into inputs,
+  // which the keyboard kicks off otherwise.
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
 };
 
 // Runs before React hydrates. Reads the persisted Zustand state from
