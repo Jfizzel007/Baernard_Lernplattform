@@ -79,7 +79,7 @@ export default async function RootLayout({
   } = await supabase.auth.getUser();
 
   return (
-    <html lang="en" data-theme="cyberpunk" className="dark" suppressHydrationWarning>
+    <html lang="de" data-theme="cyberpunk" className="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_THEME }} />
       </head>
