@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Datenschutzerklärung · Bärnard",
@@ -23,6 +24,12 @@ export const metadata: Metadata = {
 export default function DatenschutzPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-6 px-4 py-10 text-sm leading-relaxed break-words">
+      <Link
+        href="/"
+        className="inline-block text-xs text-muted-foreground hover:text-foreground"
+      >
+        ← Zur Startseite
+      </Link>
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">
           Datenschutzerklärung

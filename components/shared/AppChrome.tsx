@@ -26,7 +26,15 @@ export function AppChrome({ children, signedIn }: Props) {
   //   - /auth/* (login, signup, reset, callback, update-password)
   //   - "/" when the visitor isn't signed in (landing page brings its own
   //     top bar + footer; we don't want the dashboard Nav layered on top).
-  const bare = pathname.startsWith("/auth") || (pathname === "/" && !signedIn);
+  //   - /impressum + /datenschutz when not signed in (anonymous visitors
+  //     shouldn't see the signed-in app's Nav links + Tagesziele sidebar
+  //     — those routes are gated and would just bounce them to login).
+  const isLegalPath =
+    pathname === "/impressum" || pathname === "/datenschutz";
+  const bare =
+    pathname.startsWith("/auth") ||
+    (pathname === "/" && !signedIn) ||
+    (isLegalPath && !signedIn);
 
   // The marketing LandingPage ships its own footer that matches its
   // gradient styling — skip the global one to avoid a double footer.

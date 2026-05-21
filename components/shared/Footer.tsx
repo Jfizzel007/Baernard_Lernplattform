@@ -15,7 +15,9 @@ export function Footer() {
   return (
     <footer className="mt-12 border-t">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-muted-foreground">
-        <span>Bärnard · {new Date().getFullYear()}</span>
+        <Link href="/" className="hover:text-foreground">
+          Bärnard · {new Date().getFullYear()}
+        </Link>
         <div className="flex items-center gap-4">
           <Link href="/impressum" className="hover:text-foreground">
             {t.legal.impressum}
