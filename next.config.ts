@@ -34,12 +34,15 @@ const CSP = [
 ].join("; ");
 
 const SECURITY_HEADERS = [
-  // Force HTTPS for two years and signal subdomain coverage. Not opted
-  // into the preload list yet — that needs an explicit submission to
-  // hstspreload.org once we're sure no subdomain serves plain HTTP.
+  // Force HTTPS for two years, signal subdomain coverage, and declare
+  // eligibility for the HSTS preload list. The `preload` directive
+  // alone doesn't enroll us — the user still has to submit example.com
+  // at https://hstspreload.org/ once the header is live. Removal from
+  // the preload list takes 9-12 months, so this is a soft long-term
+  // commitment to HTTPS.
   {
     key: "Strict-Transport-Security",
-    value: "max-age=63072000; includeSubDomains",
+    value: "max-age=63072000; includeSubDomains; preload",
   },
   // No legitimate reason to embed this app in an iframe.
   { key: "X-Frame-Options", value: "DENY" },
