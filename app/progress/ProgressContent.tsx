@@ -7,6 +7,7 @@ import { MessageSquare, BookOpen, Sparkles, Calendar, Flame } from "lucide-react
 import { useT } from "@/lib/i18n";
 import { useUserStore } from "@/lib/store";
 import type { StreakSnapshot } from "@/lib/streak";
+import { StreakHeatmap } from "@/components/shared/StreakHeatmap";
 
 // recharts is ~200 KB — lazy-load so the rest of /progress paints immediately.
 const ActivityChart = dynamic(
@@ -117,6 +118,7 @@ export function ProgressContent({ stats }: { stats: ProgressStats | null }) {
           </Card>
         ))}
       </div>
+      <StreakHeatmap />
       <ActivityChart />
       <MistakePatterns />
     </div>

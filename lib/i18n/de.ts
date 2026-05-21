@@ -257,6 +257,17 @@ const de = {
     impressum: "Impressum",
     datenschutz: "Datenschutz",
   },
+  heatmap: {
+    title: "Aktivitäts-Kalender",
+    subtitle: (total: number, days: number, span: number) =>
+      `${total} ${total === 1 ? "Review" : "Reviews"} an ${days} ${days === 1 ? "Tag" : "Tagen"} in den letzten ${span} Tagen.`,
+    cellTooltip: (date: string, count: number) =>
+      count === 0
+        ? `${date} — nichts geübt`
+        : `${date} — ${count} ${count === 1 ? "Review" : "Reviews"}`,
+    legendLess: "weniger",
+    legendMore: "mehr",
+  },
   pwaInstall: {
     title: "Bärnard als App installieren",
     bodyAndroid:

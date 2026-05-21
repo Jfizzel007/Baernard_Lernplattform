@@ -260,6 +260,17 @@ const en: Dictionary = {
     impressum: "Imprint",
     datenschutz: "Privacy",
   },
+  heatmap: {
+    title: "Activity calendar",
+    subtitle: (total: number, days: number, span: number) =>
+      `${total} review${total === 1 ? "" : "s"} on ${days} day${days === 1 ? "" : "s"} in the last ${span} days.`,
+    cellTooltip: (date: string, count: number) =>
+      count === 0
+        ? `${date} — nothing reviewed`
+        : `${date} — ${count} review${count === 1 ? "" : "s"}`,
+    legendLess: "less",
+    legendMore: "more",
+  },
   pwaInstall: {
     title: "Install Bärnard as an app",
     bodyAndroid:

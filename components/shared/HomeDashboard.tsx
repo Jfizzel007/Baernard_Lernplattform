@@ -17,6 +17,7 @@ import { useT } from "@/lib/i18n";
 import { WordOfDay } from "@/components/shared/WordOfDay";
 import { DailyGoal } from "@/components/shared/DailyGoal";
 import { MasteryStat } from "@/components/shared/MasteryStat";
+import { MasteryRings } from "@/components/shared/MasteryRings";
 import { WeaknessTop3 } from "@/components/shared/WeaknessTop3";
 import { TodayPlan } from "@/components/shared/TodayPlan";
 import { cn } from "@/lib/utils";
@@ -94,6 +95,11 @@ export function HomeDashboard() {
                   {t.home.ctaSecondary}
                 </Link>
               </Button>
+            </div>
+            {/* Per-CEFR-level donuts: live progress headline right
+                under the CTA so the user sees their growth on landing. */}
+            <div className="mt-6">
+              <MasteryRings />
             </div>
           </div>
           {/* Friendly bear — desktop only, mirrors the landing-page treatment
