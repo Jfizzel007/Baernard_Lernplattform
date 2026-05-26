@@ -60,9 +60,14 @@ export function LandingPage() {
             <span className="brand-gradient">Bärnard</span>
           </Link>
           <div className="ml-auto flex items-center gap-2">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-            <Button asChild variant="ghost" size="sm">
+            {/* Language + theme switchers are nice-to-have but eat width
+                Mobile users can change both from inside the app once
+                signed in (or via the footer on landing). Hide below sm. */}
+            <div className="hidden items-center gap-2 sm:flex">
+              <LanguageSwitcher />
+              <ThemeSwitcher />
+            </div>
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href="/auth/login">{t.landing.nav.signIn}</Link>
             </Button>
             <Button asChild size="sm" className="btn-glow">
