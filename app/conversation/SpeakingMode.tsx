@@ -76,6 +76,22 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
     }
   }, [open, cleanupAudioGraph]);
 
+  // When the modal opens we mark whatever assistant message already exists
+  // as "already spoken" so the autoplay effect below doesn't re-narrate it
+  // on top of the chat-side playback that's likely still finishing up.
+  // Without this seed the user heard the last AI reply twice on first entry.
+  useEffect(() => {
+    if (!open) return;
+    const last = messages[messages.length - 1];
+    if (last && last.role === "assistant" && last.content && !last.pending) {
+      const idKey = last.id ?? `len:${messages.length}:${last.content.length}`;
+      lastSpokenIdRef.current = idKey;
+    }
+    // Intentionally NOT depending on `messages` — we only want this seed
+    // at the moment of opening, not on every subsequent message arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

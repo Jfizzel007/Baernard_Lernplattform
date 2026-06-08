@@ -54,6 +54,25 @@ export default function ConversationClient() {
   useEffect(() => {
     speakingModeOpenRef.current = speakingModeOpen;
   }, [speakingModeOpen]);
+  // Read ttsEnabled via a ref at the moment the assistant stream completes.
+  // The previous closure-captured value let an "off" toggle done mid-stream
+  // miss its own message — the snapshot from when send() started was still
+  // true, so playback fired at the end despite the user toggling off.
+  const ttsEnabledRef = useRef(true);
+  useEffect(() => {
+    ttsEnabledRef.current = ttsEnabled;
+  }, [ttsEnabled]);
+  // The currently-playing chat TTS audio element. Kept in a ref so we can
+  // hard-stop it when speaking mode opens — without this, the chat playback
+  // and the speaking-mode playback ran in parallel and the user heard a slight
+  // echo on the first speaking-mode entry.
+  const currentChatAudioRef = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    if (speakingModeOpen && currentChatAudioRef.current) {
+      currentChatAudioRef.current.pause();
+      currentChatAudioRef.current = null;
+    }
+  }, [speakingModeOpen]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoScrollRef = useRef(true);
@@ -255,7 +274,7 @@ export default function ConversationClient() {
       }
       setRefreshKey((k) => k + 1);
 
-      if (ttsEnabled && assistantText && !speakingModeOpenRef.current) {
+      if (ttsEnabledRef.current && assistantText && !speakingModeOpenRef.current) {
         playTts(assistantText).catch(() => {
           /* swallow */
         });
@@ -309,6 +328,12 @@ export default function ConversationClient() {
         }
       }
       const audio = new Audio(url);
+      // Track so we can hard-stop on speaking-mode open. onended clears the ref
+      // automatically so a finished playback doesn't get re-paused later.
+      currentChatAudioRef.current = audio;
+      audio.onended = () => {
+        if (currentChatAudioRef.current === audio) currentChatAudioRef.current = null;
+      };
       void audio.play();
     } catch (err) {
       toast({
