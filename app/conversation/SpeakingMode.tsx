@@ -43,11 +43,23 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const rafRef = useRef<number | null>(null);
-  const lastSpokenIdRef = useRef<string>("");
+  const lastSpokenKeyRef = useRef<string>("");
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   // Tracks whether we should re-arm the mic when the current TTS playback
   // ends — set true whenever AI talks back, cleared on close / toggle off.
   const shouldRearmRef = useRef(false);
+  // Mirror of `open` so async callbacks (the re-arm setTimeout, getUserMedia
+  // continuation) read the CURRENT open state, not the value captured in
+  // their closure. Without this, closing the modal during the 400ms re-arm
+  // beat still re-acquired the mic (LED back on, stray recording).
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  // Prevents two concurrent startRecording() calls (mic button + re-arm
+  // timer firing together) from both acquiring the mic before either has
+  // assigned recorderRef.
+  const startingRef = useRef(false);
 
   const cleanupAudioGraph = useCallback(() => {
     if (rafRef.current !== null) {
@@ -72,7 +84,7 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
       currentAudioRef.current = null;
       shouldRearmRef.current = false;
       setMicState("idle");
-      lastSpokenIdRef.current = "";
+      lastSpokenKeyRef.current = "";
     }
   }, [open, cleanupAudioGraph]);
 
@@ -84,8 +96,7 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
     if (!open) return;
     const last = messages[messages.length - 1];
     if (last && last.role === "assistant" && last.content && !last.pending) {
-      const idKey = last.id ?? `len:${messages.length}:${last.content.length}`;
-      lastSpokenIdRef.current = idKey;
+      lastSpokenKeyRef.current = replyKey(messages);
     }
     // Intentionally NOT depending on `messages` — we only want this seed
     // at the moment of opening, not on every subsequent message arrival.
@@ -102,15 +113,16 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
   }, [open, onClose]);
 
   // Watch for a newly-completed assistant message → autoplay it and (if enabled)
-  // re-arm the mic when playback ends. We key on message identity so each reply
-  // is only played once even if the array reference changes.
+  // re-arm the mic when playback ends. Dedup via replyKey() — see its comment
+  // for why we must NOT key on the message id (it changes under us on a new
+  // conversation's first reply, which used to cause the double-voice bug).
   useEffect(() => {
     if (!open || pending) return;
     const last = messages[messages.length - 1];
     if (!last || last.role !== "assistant" || !last.content || last.pending) return;
-    const idKey = last.id ?? `len:${messages.length}:${last.content.length}`;
-    if (lastSpokenIdRef.current === idKey) return;
-    lastSpokenIdRef.current = idKey;
+    const key = replyKey(messages);
+    if (lastSpokenKeyRef.current === key) return;
+    lastSpokenKeyRef.current = key;
     shouldRearmRef.current = autoListen;
     void playReply(last.content);
   }, [open, pending, messages, autoListen]);
@@ -149,20 +161,30 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
       // Non-fatal — fall back to idle.
     } finally {
       setMicState("idle");
-      if (shouldRearmRef.current && open) {
+      if (shouldRearmRef.current && openRef.current) {
         shouldRearmRef.current = false;
         // Small delay so the user has a beat between AI and re-arming.
         setTimeout(() => {
-          if (open && micState !== "recording") void startRecording();
+          // Re-check via refs — the modal may have closed during the beat,
+          // and we must never re-acquire the mic after close.
+          if (openRef.current && !recorderRef.current) void startRecording();
         }, 400);
       }
     }
   };
 
   const startRecording = async () => {
-    if (micState !== "idle") return;
+    // Ref-based guards (not micState, which is stale in the re-arm timer's
+    // closure): bail if a start is already in flight or a recorder is live.
+    if (startingRef.current || recorderRef.current) return;
+    startingRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // The modal may have closed while the permission prompt was up.
+      if (!openRef.current) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        return;
+      }
       streamRef.current = stream;
       const mimeType = pickMime();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -214,6 +236,8 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
         title: t.conversation.mic.micUnavailable,
         description: err instanceof Error ? err.message : t.conversation.mic.micUnavailableHint,
       });
+    } finally {
+      startingRef.current = false;
     }
   };
 
@@ -378,6 +402,26 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
       </div>
     </div>
   );
+}
+
+/**
+ * Stable dedup key for "which reply did we already speak".
+ *
+ * Deliberately does NOT use the message id. A brand-new conversation's first
+ * reply starts life as an optimistic, id-less message object; once the stream
+ * finishes, ConversationClient calls setActiveId() which reloads the thread
+ * from the DB and replaces that object with a DB-backed one that DOES have an
+ * id. Keying on the id makes the autoplay effect treat the reloaded message
+ * as new and play it a second time, slightly offset by the DB roundtrip —
+ * the "double-voice" bug.
+ *
+ * length + full content is identical before and after that swap (same number
+ * of messages, same text), so it dedups the swap correctly while staying
+ * unique for any genuinely new reply (which changes the count and/or text).
+ */
+function replyKey(messages: ChatMessageView[]): string {
+  const last = messages[messages.length - 1];
+  return `n:${messages.length}:${last?.content ?? ""}`;
 }
 
 function pickMime(): string | undefined {

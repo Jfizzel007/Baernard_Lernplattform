@@ -356,16 +356,19 @@ export function VoiceJournalPlayer({ level, onBack }: Props) {
                   <button
                     type="button"
                     onClick={() => {
-                      // Reuse a single audio element across replay clicks.
-                      // Stops any in-progress replay before restarting so a
-                      // rage-click doesn't pile up parallel playbacks.
-                      if (replayAudioRef.current) {
-                        replayAudioRef.current.pause();
-                        replayAudioRef.current.currentTime = 0;
-                      } else {
-                        replayAudioRef.current = new Audio(audioUrl);
+                      // Reuse one audio element across replay clicks, but always
+                      // (re)bind it to the CURRENT audioUrl. After a second
+                      // recording the previous blob URL is revoked + replaced;
+                      // the old code reused the stale element still pointing at
+                      // the revoked URL, so replay silently played nothing.
+                      if (!replayAudioRef.current) {
+                        replayAudioRef.current = new Audio();
                       }
-                      void replayAudioRef.current.play();
+                      const el = replayAudioRef.current;
+                      el.pause();
+                      if (el.src !== audioUrl) el.src = audioUrl;
+                      el.currentTime = 0;
+                      void el.play();
                     }}
                     className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
                   >

@@ -36,6 +36,8 @@ export default function ConversationClient() {
   const ttsEnabled = useUserStore((s) => s.ttsEnabled);
   const setTtsEnabled = useUserStore((s) => s.setTtsEnabled);
   const ttsVoice = useUserStore((s) => s.ttsVoice);
+  const ttsAccent = useUserStore((s) => s.ttsAccent);
+  const ttsSpeed = useUserStore((s) => s.ttsSpeed);
   const hydrated = useUserStore((s) => s.hydrated);
   const t = useT();
 
@@ -302,14 +304,17 @@ export default function ConversationClient() {
   };
 
   const playTts = async (text: string) => {
-    const cacheKey = `${ttsVoice}::${text}`;
+    // Accent + speed change the synthesized audio server-side, so they're part
+    // of the cache key — otherwise a UK/0.75× pick would serve a stale US/1.0×
+    // blob (and vice-versa). Matches what SpeakingMode + the lessons send.
+    const cacheKey = `${ttsVoice}::${ttsAccent}::${ttsSpeed}::${text}`;
     try {
       let url = ttsCacheRef.current.get(cacheKey);
       if (!url) {
         const res = await fetch("/api/tts", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text, voice: ttsVoice }),
+          body: JSON.stringify({ text, voice: ttsVoice, accent: ttsAccent, speed: ttsSpeed }),
         });
         if (!res.ok) throw new Error("TTS failed");
         const blob = await res.blob();

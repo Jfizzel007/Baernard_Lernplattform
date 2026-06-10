@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTtsPlayer } from "@/lib/audio/useTtsPlayer";
 import { ArrowLeft, Loader2, Sparkles, Volume2, Mic, Square, Check, X } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -53,6 +53,22 @@ export function PronunciationPlayer({ level, onBack }: Props) {
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  // Hold the live mic stream in a ref so the unmount cleanup can stop it.
+  // Previously the stream was a local const only stopped in recorder.onstop;
+  // navigating away mid-recording left the mic track (and OS LED) on.
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recorderRef.current?.stop();
+      } catch {
+        /* recorder may already be inactive */
+      }
+      streamRef.current?.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    };
+  }, []);
 
   const generate = async () => {
     setGenerating(true);
@@ -94,6 +110,7 @@ export function PronunciationPlayer({ level, onBack }: Props) {
     if (recordingIdx !== null) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
       const mimeType = pickMime();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       chunksRef.current = [];
@@ -102,6 +119,7 @@ export function PronunciationPlayer({ level, onBack }: Props) {
       };
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
+        if (streamRef.current === stream) streamRef.current = null;
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType });
         await uploadAndScore(idx, blob);
       };
