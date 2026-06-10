@@ -48,11 +48,9 @@ export async function POST(req: NextRequest) {
 
     return Response.json({ deleted: result.count });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    // Log the detail server-side; never echo it (Prisma errors expose
+    // column names + constraint IDs).
     console.error("[bulk-delete] failed:", err);
-    return Response.json(
-      { error: "Bulk delete failed", detail: message },
-      { status: 500 }
-    );
+    return Response.json({ error: "Bulk delete failed" }, { status: 500 });
   }
 }

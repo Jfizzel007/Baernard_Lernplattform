@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
+import { safeNext } from "@/lib/auth/redirectGuard";
 
 const HCAPTCHA_SITE_KEY =
   process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY ??
@@ -18,7 +19,7 @@ const HCAPTCHA_SITE_KEY =
 function SignupInner() {
   const t = useT();
   const params = useSearchParams();
-  const next = params.get("next") ?? "/";
+  const next = safeNext(params.get("next"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +33,7 @@ function SignupInner() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (password.length < 6) {
+    if (password.length < 8) {
       setError(t.auth.weakPassword);
       return;
     }
@@ -107,7 +108,7 @@ function SignupInner() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t.auth.passwordPlaceholder}
                   required
-                  minLength={6}
+                  minLength={8}
                   disabled={sending}
                   aria-label={t.auth.passwordLabel}
                 />
@@ -119,7 +120,7 @@ function SignupInner() {
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={8}
                   disabled={sending}
                   aria-label={t.auth.passwordConfirmLabel}
                 />

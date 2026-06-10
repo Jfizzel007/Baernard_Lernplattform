@@ -66,10 +66,11 @@ export async function POST() {
 
     return Response.json({ ok: true });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    // Log the detail server-side; the client gets only the generic message
+    // (a Prisma/Supabase error here would expose internals).
     console.error("[user/delete] failed:", err);
     return Response.json(
-      { error: "Account-Löschung fehlgeschlagen", detail: message },
+      { error: "Account-Löschung fehlgeschlagen" },
       { status: 500 }
     );
   }

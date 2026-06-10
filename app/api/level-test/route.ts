@@ -6,6 +6,7 @@ import { isCefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { apiError } from "@/lib/api/errors";
 import {
   buildLevelTestGeneratorPrompt,
   type LevelTestContent,
@@ -56,10 +57,7 @@ export async function POST(req: NextRequest) {
       .join("");
     content = parseJson(text);
   } catch (err) {
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Generation failed" },
-      { status: 502 }
-    );
+    return apiError("level-test", err, "Generation failed", 502);
   }
 
   const test = await prisma.levelTest.create({

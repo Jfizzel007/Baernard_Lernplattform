@@ -5,6 +5,7 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { apiError } from "@/lib/api/errors";
 import {
   buildKeywordExtractorPrompt,
   type KeywordSuggestion,
@@ -65,10 +66,7 @@ export async function POST(req: NextRequest) {
     const parsed = parseJson(text);
     suggestions = parsed;
   } catch (err) {
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Extraction failed" },
-      { status: 502 }
-    );
+    return apiError("vocab/keywords", err, "Extraction failed", 502);
   }
 
   return Response.json({ suggestions, level });

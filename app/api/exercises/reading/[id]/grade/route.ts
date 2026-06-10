@@ -6,6 +6,7 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { apiError } from "@/lib/api/errors";
 import {
   buildReadingGraderPrompt,
   type ReadingExerciseContent,
@@ -83,10 +84,7 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
       throw new Error("Reading grader returned an unexpected shape");
     }
   } catch (err) {
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Grading failed" },
-      { status: 502 }
-    );
+    return apiError("exercises/reading/[id]/grade", err, "Grading failed", 502);
   }
 
   await prisma.exerciseAttempt.create({

@@ -35,22 +35,21 @@ function ResetInner() {
     setError(null);
     try {
       const supabase = createClient();
-      const { error: err } = await supabase.auth.resetPasswordForEmail(
-        email.trim(),
-        {
-          redirectTo: `${window.location.origin}/auth/update-password`,
-          captchaToken: captchaToken ?? undefined,
-        }
-      );
-      if (err) throw err;
-      // Always show the same success state — we don't leak whether the email
-      // is registered.
-      setSent(true);
+      await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/update-password`,
+        captchaToken: captchaToken ?? undefined,
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.auth.sendFailed);
-      captchaRef.current?.resetCaptcha();
-      setCaptchaToken(null);
+      // Swallow the error on purpose. Surfacing it leaks account-existence:
+      // Supabase only returns a rate-limit error for addresses that are
+      // actually registered + hit repeatedly, so an attacker could probe
+      // emails and watch for the error to enumerate valid accounts. We log
+      // for our own debugging but never tell the client whether it worked.
+      console.error("[reset-password]", err);
     } finally {
+      // Always show the same success state regardless of outcome — this is
+      // the whole anti-enumeration point.
+      setSent(true);
       setSending(false);
     }
   };

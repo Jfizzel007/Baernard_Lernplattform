@@ -26,7 +26,7 @@ export default function UpdatePasswordPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (password.length < 6) {
+    if (password.length < 8) {
       setError(t.auth.weakPassword);
       return;
     }
@@ -79,7 +79,7 @@ export default function UpdatePasswordPage() {
                   placeholder={t.auth.passwordPlaceholder}
                   autoFocus
                   required
-                  minLength={6}
+                  minLength={8}
                   disabled={saving}
                   aria-label={t.auth.passwordLabel}
                 />
@@ -91,7 +91,7 @@ export default function UpdatePasswordPage() {
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={8}
                   disabled={saving}
                   aria-label={t.auth.passwordConfirmLabel}
                 />

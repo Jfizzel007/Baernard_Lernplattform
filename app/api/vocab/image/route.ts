@@ -3,6 +3,7 @@ import { getOpenAIClient } from "@/lib/ai/openai";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
+import { apiError } from "@/lib/api/errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,9 +62,6 @@ export async function POST(req: NextRequest) {
     const dataUrl = `data:image/png;base64,${b64}`;
     return Response.json({ imageUrl: dataUrl });
   } catch (err) {
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Image generation failed" },
-      { status: 502 }
-    );
+    return apiError("vocab/image", err, "Image generation failed", 502);
   }
 }

@@ -3,6 +3,7 @@ import { getOpenAIClient, WHISPER_MODEL } from "@/lib/ai/openai";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
+import { apiError } from "@/lib/api/errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,10 +49,6 @@ export async function POST(req: NextRequest) {
     });
     return Response.json({ text: result.text });
   } catch (err) {
-    console.error("[transcribe] error", err);
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Transcription failed" },
-      { status: 502 }
-    );
+    return apiError("transcribe", err, "Transcription failed", 502);
   }
 }

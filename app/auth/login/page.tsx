@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { safeNext } from "@/lib/auth/redirectGuard";
 
 // The hCaptcha site key is public by design — it ends up in the rendered
 // HTML attribute either way. Env var wins so the key can be rotated without
@@ -27,7 +28,9 @@ function LoginInner() {
   const router = useRouter();
   const params = useSearchParams();
   const initialError = params.get("error");
-  const next = params.get("next") ?? "/";
+  // Sanitize at the source so every downstream use (router.replace +
+  // magic-link emailRedirectTo) is open-redirect-safe.
+  const next = safeNext(params.get("next"));
 
   const [mode, setMode] = useState<Mode>("password");
   const [email, setEmail] = useState("");

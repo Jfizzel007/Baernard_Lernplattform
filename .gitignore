@@ -58,3 +58,4 @@ prisma/dev.db-journal
 # wordlists (lib/vocab-sets/auto/*) ship in the repo.
 /lernplatform_pdfs/
 /data/sources/
+.claude/

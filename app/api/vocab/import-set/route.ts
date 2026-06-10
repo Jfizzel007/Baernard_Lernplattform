@@ -95,12 +95,9 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     // Always return JSON — without this catch, an exception leaves the
     // response body empty and the client errors with "Unexpected end of
-    // JSON input" instead of a useful diagnostic.
-    const message = err instanceof Error ? err.message : String(err);
+    // JSON input". Log the detail server-side but never echo it (Prisma
+    // errors expose schema internals).
     console.error(`[import-set] failed after ${Date.now() - tStart}ms:`, err);
-    return Response.json(
-      { error: "Import failed", detail: message },
-      { status: 500 }
-    );
+    return Response.json({ error: "Import failed" }, { status: 500 });
   }
 }

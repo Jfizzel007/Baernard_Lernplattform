@@ -293,7 +293,7 @@ const de = {
     tabPassword: "Passwort",
     tabMagicLink: "Magic-Link",
     passwordLabel: "Passwort",
-    passwordPlaceholder: "Mindestens 6 Zeichen",
+    passwordPlaceholder: "Mindestens 8 Zeichen",
     passwordConfirmLabel: "Passwort bestätigen",
     loginSubmit: "Anmelden",
     loginFailed: "Anmeldung fehlgeschlagen",
@@ -310,7 +310,7 @@ const de = {
     alreadyAccount: "Schon ein Konto?",
     loginLink: "Anmelden",
     passwordMismatch: "Die Passwörter stimmen nicht überein.",
-    weakPassword: "Das Passwort muss mindestens 6 Zeichen lang sein.",
+    weakPassword: "Das Passwort muss mindestens 8 Zeichen lang sein.",
     // Reset password
     resetTitle: "Passwort zurücksetzen",
     resetHeadline: "Gib deine E-Mail ein — wir schicken dir einen Reset-Link.",

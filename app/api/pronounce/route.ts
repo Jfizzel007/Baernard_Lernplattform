@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
+import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +22,12 @@ export interface PronunciationResult {
 const CACHE_TTL_DAYS = 30;
 
 export async function GET(req: NextRequest) {
+  // Defence in depth: middleware already gates /api/*, but this route hits
+  // an external API + writes a DB cache, so we don't want it reachable if
+  // the public-route whitelist ever changes.
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
   const url = new URL(req.url);
   const raw = url.searchParams.get("word")?.trim().toLowerCase();
   if (!raw) {
@@ -92,12 +99,13 @@ export async function GET(req: NextRequest) {
         { headers: { "cache-control": "no-store" } }
       );
     }
+    console.error("[pronounce] lookup failed", err);
     return Response.json(
       {
         word,
         ipa: null,
         audioUrl: null,
-        error: err instanceof Error ? err.message : "lookup failed",
+        error: "lookup failed",
       },
       { status: 200, headers: { "cache-control": "no-store" } }
     );

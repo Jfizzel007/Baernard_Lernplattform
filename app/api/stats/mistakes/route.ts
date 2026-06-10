@@ -5,6 +5,7 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { apiError } from "@/lib/api/errors";
 import {
   buildMistakePatternsPrompt,
   type MistakePatternsReport,
@@ -97,10 +98,7 @@ export async function GET() {
       throw new Error("Unexpected shape");
     }
   } catch (err) {
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Analysis failed" },
-      { status: 502 }
-    );
+    return apiError("stats/mistakes", err, "Analysis failed", 502);
   }
 
   return Response.json(

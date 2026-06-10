@@ -6,6 +6,7 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { apiError } from "@/lib/api/errors";
 import {
   buildClozeGraderPrompt,
   type GradeResult,
@@ -100,10 +101,7 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
       .join("");
     grade = parseJson(text);
   } catch (err) {
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Grading failed" },
-      { status: 502 }
-    );
+    return apiError("exercises/[id]/grade", err, "Grading failed", 502);
   }
 
   // Normalise grade.perBlank too — pad missing entries with placeholder

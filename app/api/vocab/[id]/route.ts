@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { isCefrLevel } from "@/lib/cefr";
+import { apiError } from "@/lib/api/errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,10 +58,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext) {
     });
     return Response.json({ card });
   } catch (err) {
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Update failed" },
-      { status: 500 }
-    );
+    return apiError("vocab/[id]", err, "Update failed", 500);
   }
 }
 

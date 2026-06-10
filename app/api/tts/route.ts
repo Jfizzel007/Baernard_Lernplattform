@@ -3,6 +3,7 @@ import { getOpenAIClient, TTS_MODEL, TTS_VOICE } from "@/lib/ai/openai";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
+import { apiError } from "@/lib/api/errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,10 +91,6 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err) {
-    console.error("[tts] error", err);
-    return Response.json(
-      { error: err instanceof Error ? err.message : "TTS failed" },
-      { status: 502 }
-    );
+    return apiError("tts", err, "TTS failed", 502);
   }
 }

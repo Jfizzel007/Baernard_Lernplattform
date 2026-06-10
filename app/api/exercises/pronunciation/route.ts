@@ -6,6 +6,7 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { apiError } from "@/lib/api/errors";
 import {
   buildPronunciationGeneratorPrompt,
   type PronunciationContent,
@@ -53,10 +54,7 @@ export async function POST(req: NextRequest) {
       .join("");
     content = parseJson(text);
   } catch (err) {
-    return Response.json(
-      { error: err instanceof Error ? err.message : "Generation failed" },
-      { status: 502 }
-    );
+    return apiError("exercises/pronunciation", err, "Generation failed", 502);
   }
 
   const exercise = await prisma.exercise.create({

@@ -201,10 +201,11 @@ export async function POST(req: NextRequest) {
           reply: parsed.reply,
         });
       } catch (err) {
+        // Log full detail server-side; hand the client a stable generic
+        // message. An AI-SDK 401 can fold a fragment of the user's own key
+        // into err.message — never stream that to the browser.
         console.error("[chat] stream error", err);
-        const message =
-          err instanceof Error ? err.message : "Unknown error from the language model.";
-        send("error", { message });
+        send("error", { message: "Unknown error from the language model." });
         // No DB rollback needed — the user turn isn't persisted until the
         // final transaction at the end of a successful stream.
       } finally {
