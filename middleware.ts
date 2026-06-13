@@ -1,19 +1,41 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { SECURITY_HEADERS } from "@/lib/security/headers";
+
+/** Stamp the standard security headers onto a redirect response that
+ *  short-circuits routing (next.config's headers() never reaches these). */
+function withSecurityHeaders(res: NextResponse): NextResponse {
+  for (const { key, value } of SECURITY_HEADERS) res.headers.set(key, value);
+  return res;
+}
 
 /**
- * Auth gate + session refresh. Runs before every request that isn't a static
- * asset. Three responsibilities:
+ * Auth gate + session refresh + www canonicalisation. Runs before every
+ * request that isn't a static asset.
  *
- *   1. Refresh Supabase auth cookies so the session stays alive on long visits.
- *   2. Bounce un-authenticated users to /auth/login (except for /auth/* itself).
- *   3. Bounce already-authenticated users away from /auth/login back to the app.
+ *   1. Redirect www.* → apex so the redirect response carries security
+ *      headers (a bare edge redirect would not).
+ *   2. Refresh Supabase auth cookies so the session stays alive on long visits.
+ *   3. Bounce un-authenticated users to /auth/login (except for /auth/* itself).
+ *   4. Bounce already-authenticated users away from /auth/login back to the app.
  *
  * API routes are gated too: if the cookie isn't valid the route handler would
  * still run, but `getOrCreateUser()` returns the singleton so single-user phase
  * stays simple. We block at the edge to keep direct curl access closed.
  */
 export async function middleware(req: NextRequest) {
+  // Canonicalise www → apex at the app level. Only fires if www.* actually
+  // reaches the app (i.e. www is assigned to this Vercel project rather than
+  // configured as a Vercel domain-level "Redirect to example.com"). Doing
+  // it here lets the 308 carry our security headers, which a Vercel edge
+  // redirect can't.
+  const host = req.headers.get("host") ?? "";
+  if (host.startsWith("www.")) {
+    const target = req.nextUrl.clone();
+    target.host = host.slice(4);
+    return withSecurityHeaders(NextResponse.redirect(target, 308));
+  }
+
   let response = NextResponse.next({ request: req });
 
   const supabase = createServerClient(
@@ -59,7 +81,7 @@ export async function middleware(req: NextRequest) {
     const loginUrl = new URL("/auth/login", req.url);
     // Remember where the user wanted to go so we can bounce back after login.
     loginUrl.searchParams.set("next", url.pathname);
-    return NextResponse.redirect(loginUrl);
+    return withSecurityHeaders(NextResponse.redirect(loginUrl));
   }
 
   // Authenticated users get bounced away from /auth pages back to the app,
@@ -73,7 +95,7 @@ export async function middleware(req: NextRequest) {
     url.pathname !== "/auth/callback" &&
     url.pathname !== "/auth/update-password"
   ) {
-    return NextResponse.redirect(new URL("/", req.url));
+    return withSecurityHeaders(NextResponse.redirect(new URL("/", req.url)));
   }
 
   return response;
