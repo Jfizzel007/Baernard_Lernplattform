@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/lib/i18n";
+import { useUserStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { formatRelative } from "@/lib/utils";
@@ -23,6 +24,7 @@ interface SavedTextItem {
 
 export function ReaderLibrary() {
   const t = useT();
+  const language = useUserStore((s) => s.language);
   const { toast } = useToast();
   const [items, setItems] = useState<SavedTextItem[] | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -60,7 +62,11 @@ export function ReaderLibrary() {
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error ?? "Save failed");
+        throw new Error(
+          err.error === "text_limit_reached"
+            ? t.reader.textLimitReached(err.limit)
+            : (err.error ?? "Save failed")
+        );
       }
       toast({ variant: "success", title: t.reader.saved });
       setTitle("");
@@ -187,7 +193,7 @@ export function ReaderLibrary() {
                   </button>
                 </div>
                 <CardDescription>
-                  {t.reader.wordsCount(it.wordCount)} · {formatRelative(it.createdAt)}
+                  {t.reader.wordsCount(it.wordCount)} · {formatRelative(it.createdAt, language)}
                 </CardDescription>
                 {it.source && (
                   <p className="truncate text-[11px] text-muted-foreground">{it.source}</p>

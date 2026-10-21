@@ -70,15 +70,21 @@ export function AudioOnlyPlayer() {
   const [playing, setPlaying] = useState(false);
   const [stage, setStage] = useState<"idle" | "loading" | "playing" | "pausing">("idle");
   const [shouldRepeat, setShouldRepeat] = useState(false);
+  // Bumped to re-run the loop on the same index (Replay while playing,
+  // Repeat on a one-card queue).
+  const [restartTick, setRestartTick] = useState(0);
 
-  // Keep refs to the queued timeout + stop flag so we can cleanly stop
+  // Keep refs to the queued timeout + run counter so we can cleanly stop
   // mid-playback when the user pauses or skips. Audio lifecycle (fetch,
   // blob URL, playback) is now owned by the useTtsPlayer hook.
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stoppedRef = useRef(false);
+  // Every playback chain (loop or Replay) takes a fresh id and only goes on
+  // while runRef still holds it. Stop/skip/re-run bump it, so a superseded
+  // chain bails at its next await instead of talking over the new card.
+  const runRef = useRef(0);
 
   const stopEverything = useCallback(() => {
-    stoppedRef.current = true;
+    runRef.current++;
     stop();
     if (timerRef.current) {
       clearTimeout(timerRef.current);
@@ -115,8 +121,8 @@ export function AudioOnlyPlayer() {
 
   /** Plays a TTS clip and resolves once it finishes (or is interrupted). */
   const playClip = useCallback(
-    async (text: string): Promise<void> => {
-      if (stoppedRef.current) return;
+    async (text: string, isCancelled: () => boolean): Promise<void> => {
+      if (isCancelled()) return;
       setStage("loading");
       // The hook owns fetch + blob URL lifecycle + cache. It resolves the
       // promise when playback ends or fails, matching this function's
@@ -141,27 +147,29 @@ export function AudioOnlyPlayer() {
 
   /** Play a single card's full sequence based on the active mode. */
   const playCard = useCallback(
-    async (card: CardData) => {
+    async (card: CardData, isCancelled: () => boolean) => {
       try {
-        await playClip(card.word);
-        if (stoppedRef.current) return;
+        await playClip(card.word, isCancelled);
+        if (isCancelled()) return;
         await wait(PAUSE_BETWEEN_STAGES_MS);
-        if (stoppedRef.current) return;
+        if (isCancelled()) return;
 
         if (mode !== "word-only") {
           // Translation read in German voice — same engine, just with a
           // German accent hint so it doesn't pronounce DE words English-style.
-          await playClip(card.translation);
-          if (stoppedRef.current) return;
+          await playClip(card.translation, isCancelled);
+          if (isCancelled()) return;
           await wait(PAUSE_BETWEEN_STAGES_MS);
-          if (stoppedRef.current) return;
+          if (isCancelled()) return;
         }
 
         if (mode === "with-example" && card.exampleSentence) {
-          await playClip(card.exampleSentence);
-          if (stoppedRef.current) return;
+          await playClip(card.exampleSentence, isCancelled);
+          if (isCancelled()) return;
         }
       } catch (err) {
+        // A superseded chain's failure must not toast or stop the live one.
+        if (isCancelled()) return;
         toast({
           variant: "error",
           title: t.audioOnly.playFailed,
@@ -178,36 +186,46 @@ export function AudioOnlyPlayer() {
   useEffect(() => {
     if (!playing || !cards || cards.length === 0) return;
     if (index >= cards.length) {
-      if (shouldRepeat) {
-        setIndex(0);
-        return;
-      }
-      setPlaying(false);
+      // Defensive: never play past the end — restart from the first card.
+      setIndex(0);
       return;
     }
-    stoppedRef.current = false;
-    let cancelled = false;
+    const runId = ++runRef.current;
+    const isCancelled = () => runRef.current !== runId;
     (async () => {
       try {
-        await playCard(cards[index]);
-        if (cancelled || stoppedRef.current) return;
+        await playCard(cards[index], isCancelled);
+        if (isCancelled()) return;
         await wait(PAUSE_BETWEEN_CARDS_MS);
-        if (cancelled || stoppedRef.current) return;
-        setIndex((i) => i + 1);
+        if (isCancelled()) return;
+        if (index < cards.length - 1) {
+          setIndex((i) => i + 1);
+        } else if (shouldRepeat) {
+          setIndex(0);
+          setRestartTick((n) => n + 1);
+        } else {
+          // Queue done: rewind to card 1 and pause, so the label never
+          // reads "11 / 10" and Play simply starts over.
+          setPlaying(false);
+          setIndex(0);
+          setStage("idle");
+        }
       } catch {
-        setPlaying(false);
+        if (!isCancelled()) {
+          setPlaying(false);
+          setStage("idle");
+        }
       }
     })();
     return () => {
-      cancelled = true;
-      stoppedRef.current = true;
+      runRef.current++;
       stop();
       if (timerRef.current) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
     };
-  }, [playing, index, cards, playCard, wait, shouldRepeat, stop]);
+  }, [playing, index, cards, playCard, wait, shouldRepeat, stop, restartTick]);
 
   // Stop everything on unmount so we don't leak audio when navigating away.
   useEffect(() => {
@@ -215,13 +233,9 @@ export function AudioOnlyPlayer() {
   }, [stopEverything]);
 
   const togglePlay = () => {
-    if (playing) {
-      setPlaying(false);
-      stopEverything();
-    } else {
-      stoppedRef.current = false;
-      setPlaying(true);
-    }
+    // Play also cancels a running Replay, so the loop is the only chain.
+    stopEverything();
+    setPlaying(!playing);
   };
   const next = () => {
     stopEverything();
@@ -233,13 +247,21 @@ export function AudioOnlyPlayer() {
   };
   const replay = async () => {
     if (!cards || !cards[index]) return;
+    if (playing) {
+      // Restart this card inside the loop instead of racing it with a
+      // second chain; the loop then carries on as usual.
+      setRestartTick((n) => n + 1);
+      return;
+    }
     stopEverything();
-    stoppedRef.current = false;
+    const runId = ++runRef.current;
+    const isCancelled = () => runRef.current !== runId;
     try {
-      await playCard(cards[index]);
+      await playCard(cards[index], isCancelled);
     } catch {
       // already toasted in playCard
     }
+    if (!isCancelled()) setStage("idle");
   };
 
   const current = cards?.[index] ?? null;

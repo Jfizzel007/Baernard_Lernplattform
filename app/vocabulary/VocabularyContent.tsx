@@ -46,6 +46,7 @@ export function VocabularyContent({
   // AND the user has hit today's vocab goal. Otherwise we want the CTA to nudge
   // them to keep going (with a bonus pull if the queue is empty).
   const goalProgressVocab = useUserStore((s) => s.goalProgress.vocab);
+  const language = useUserStore((s) => s.language);
   const dailyNewLimit = useUserStore((s) => s.dailyNewLimit);
   const goalReached = goalProgressVocab >= dailyNewLimit;
 
@@ -388,7 +389,7 @@ export function VocabularyContent({
                         >
                           {due
                             ? t.vocabulary.dueNow
-                            : t.vocabulary.nextReview(formatRelative(c.nextReviewAt))}
+                            : t.vocabulary.nextReview(formatRelative(c.nextReviewAt, language))}
                         </p>
                         <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                           <button

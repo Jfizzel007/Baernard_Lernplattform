@@ -15,6 +15,16 @@ import { cn } from "@/lib/utils";
 const STEPS = ["welcome", "level", "language-and-theme", "vocab-set", "next-up"] as const;
 type Step = (typeof STEPS)[number];
 
+/** Starter word list offered in the onboarding for each chosen level. */
+const STARTER_SET_BY_LEVEL: Record<CefrLevel, string> = {
+  A1: "a1-starter",
+  A2: "a2-starter",
+  B1: "b1-starter",
+  B2: "b2-starter",
+  C1: "c1-starter",
+  C2: "c2-mastery",
+};
+
 export function Onboarding() {
   const t = useT();
   const onboardingDone = useUserStore((s) => s.onboardingDone);
@@ -41,6 +51,18 @@ export function Onboarding() {
 
   // Don't render anything until hydrated, and only if onboarding hasn't been done.
   const visible = hydrated && !onboardingDone;
+  // The modal stays mounted (AppChrome), so "Onboarding erneut abspielen"
+  // in Settings would otherwise resume at the last step with the old quiz
+  // result. Start fresh every time it opens.
+  useEffect(() => {
+    if (!visible) return;
+    setStep("welcome");
+    setLevelMode("choose");
+    setQuizIndex(0);
+    setQuizAnswers([]);
+    setImported(null);
+  }, [visible]);
+
   // Lock body scroll while modal open.
   useEffect(() => {
     if (!visible) return;
@@ -62,7 +84,9 @@ export function Onboarding() {
   const importStarter = async () => {
     setImporting(true);
     try {
-      const setId = cefrLevel === "A2" ? "a2-starter" : "a1-starter";
+      // The list matching the level picked in the previous step — a B1
+      // learner used to get the A1 list here.
+      const setId = STARTER_SET_BY_LEVEL[cefrLevel] ?? "a1-starter";
       const res = await fetch("/api/vocab/import-set", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -295,7 +319,7 @@ export function Onboarding() {
                 <Button onClick={importStarter} disabled={importing} className="w-full">
                   {importing
                     ? "…"
-                    : t.onboarding.importBtn(cefrLevel === "A2" ? "A2" : "A1")}
+                    : t.onboarding.importBtn(cefrLevel)}
                 </Button>
               ) : (
                 <div className="rounded-md border border-emerald-500/40 bg-emerald-500/5 p-3 text-sm">

@@ -28,13 +28,17 @@ const MistakePatterns = dynamic(
 export interface ProgressStats {
   conversationCount: number;
   vocabCount: number;
-  dueCount: number;
+  /** Studied cards whose review is due now. */
+  dueReviews: number;
+  /** Never-studied cards already past their scheduled date (import backlog). */
+  dueNew: number;
   recentReviews: number;
 }
 
 export function ProgressContent({ stats }: { stats: ProgressStats | null }) {
   const t = useT();
   const cefrLevel = useUserStore((s) => s.cefrLevel);
+  const dailyNewLimit = useUserStore((s) => s.dailyNewLimit);
   const [streak, setStreak] = useState<StreakSnapshot | null>(null);
 
   useEffect(() => {
@@ -56,6 +60,10 @@ export function ProgressContent({ stats }: { stats: ProgressStats | null }) {
       </div>
     );
   }
+
+  // What the review page will actually serve today: every due review plus
+  // at most the daily quota of new cards.
+  const dueToday = stats.dueReviews + Math.min(stats.dueNew, dailyNewLimit);
 
   const tiles = [
     {
@@ -87,8 +95,8 @@ export function ProgressContent({ stats }: { stats: ProgressStats | null }) {
       label: t.progress.reviewsToday,
       value: stats.recentReviews,
       hint:
-        stats.dueCount > 0
-          ? t.progress.reviewsTodayDue(stats.dueCount)
+        dueToday > 0
+          ? t.progress.reviewsTodayDue(dueToday)
           : t.progress.reviewsTodayDone,
     },
     {

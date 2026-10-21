@@ -95,7 +95,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen bg-background font-sans">
         <ToastProvider>
-          <AppChrome signedIn={!!user}>{children}</AppChrome>
+          <AppChrome signedIn={!!user} userId={user?.id ?? null}>{children}</AppChrome>
         </ToastProvider>
       </body>
     </html>

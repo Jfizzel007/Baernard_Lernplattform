@@ -103,8 +103,9 @@ export function TranslationPlayer({ level, onBack }: Props) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Grading failed");
       setGrade(data.grade as Grade);
-      // Each translated sentence counts as one cloze-equivalent unit.
-      useUserStore.getState().trackGoal("writing", 1);
+      // Each translated sentence counts as one cloze-equivalent unit — a
+      // short translation set must not tick off the whole writing goal.
+      useUserStore.getState().trackGoal("cloze", exercise.content.items.length);
     } catch (err) {
       toast({
         variant: "error",

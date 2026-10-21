@@ -49,6 +49,8 @@ export default function ConversationClient() {
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  // Bump to re-run the load effect for the current activeId.
+  const [reloadTick, setReloadTick] = useState(0);
   const [speakingModeOpen, setSpeakingModeOpen] = useState(false);
   // Speaking mode handles its own TTS playback, so suppress the inline auto-play
   // while the modal is open to avoid doubled audio.
@@ -84,6 +86,12 @@ export default function ConversationClient() {
   const leaveThread = () => {
     conversationEpochRef.current += 1;
   };
+  // Mirror of activeId so a stale stream can tell, when it finishes, whether
+  // the user has come back to its thread.
+  const activeIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    activeIdRef.current = activeId;
+  }, [activeId]);
   // False after unmount so a TTS fetch still in flight doesn't start playing
   // on whatever page the user navigated to.
   const mountedRef = useRef(true);
@@ -169,7 +177,7 @@ export default function ConversationClient() {
     return () => {
       cancelled = true;
     };
-  }, [activeId]);
+  }, [activeId, reloadTick]);
 
   const handleStartTopic = (t: string | null) => {
     leaveThread();
@@ -302,6 +310,11 @@ export default function ConversationClient() {
 
       if (isCurrent() && conversationIdLocal && conversationIdLocal !== activeId) {
         setActiveId(conversationIdLocal);
+      } else if (!isCurrent() && conversationIdLocal && activeIdRef.current === conversationIdLocal) {
+        // User left this thread mid-stream and came back: its reload ran before
+        // the server persisted this turn (only done at stream end) → reload so
+        // the saved turn shows up. Never touches a different thread's view.
+        setReloadTick((n) => n + 1);
       }
       setRefreshKey((k) => k + 1);
 

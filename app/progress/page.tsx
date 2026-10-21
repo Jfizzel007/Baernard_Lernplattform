@@ -11,11 +11,26 @@ export default async function ProgressPage() {
   if (!user) redirect("/auth/login?next=/progress");
   let stats: ProgressStats | null = null;
   try {
-    const [conversationCount, vocabCount, dueCount, recentReviews] = await Promise.all([
+    const now = new Date();
+    // Reviews and never-studied cards are counted separately: the review
+    // page serves every due review but only the daily new-card quota, so a
+    // backlog of imported cards must not read as "3,000 still due".
+    const [conversationCount, vocabCount, dueReviews, dueNew, recentReviews] = await Promise.all([
       prisma.conversation.count({ where: { userId: user.id } }),
       prisma.vocabCard.count({ where: { userId: user.id } }),
       prisma.vocabCard.count({
-        where: { userId: user.id, nextReviewAt: { lte: new Date() } },
+        where: {
+          userId: user.id,
+          nextReviewAt: { lte: now },
+          reviewLogs: { some: { wasShortcut: false } },
+        },
+      }),
+      prisma.vocabCard.count({
+        where: {
+          userId: user.id,
+          nextReviewAt: { lte: now },
+          reviewLogs: { none: { wasShortcut: false } },
+        },
       }),
       prisma.reviewLog.count({
         where: {
@@ -28,7 +43,8 @@ export default async function ProgressPage() {
     stats = {
       conversationCount,
       vocabCount,
-      dueCount,
+      dueReviews,
+      dueNew,
       recentReviews,
     };
   } catch {

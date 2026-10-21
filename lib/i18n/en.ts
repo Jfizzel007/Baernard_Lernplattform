@@ -890,6 +890,8 @@ const en: Dictionary = {
     saving: "Saving…",
     save: "Save",
     saved: "Text saved",
+    textLimitReached: (limit: number) =>
+      `You already have ${limit} saved texts. Delete older ones to add new texts.`,
     saveFailed: "Save failed",
     delete: "Delete",
     deleteConfirm: (name: string): string =>

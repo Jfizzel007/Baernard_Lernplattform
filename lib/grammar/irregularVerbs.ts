@@ -29,6 +29,18 @@ const VOWELS = "aeiouAEIOU";
 const NEVER_DOUBLE = new Set(["w", "x", "y"]);
 
 /**
+ * Forms the rules below can't derive: "be" is too short for the -e rule
+ * ("bing"), and stress-final two-syllable verbs double their consonant even
+ * though they fall outside the one-syllable CVC heuristic.
+ */
+const ING_EXCEPTIONS: Record<string, string> = {
+  be: "being",
+  forget: "forgetting",
+  forbid: "forbidding",
+  upset: "upsetting",
+};
+
+/**
  * Build the present-participle (V-ing) form from the infinitive,
  * applying the standard English spelling rules:
  *   - ends in -ie  → swap to -y + ing  (lie → lying, die → dying)
@@ -44,6 +56,7 @@ const NEVER_DOUBLE = new Set(["w", "x", "y"]);
 export function presentParticiple(infinitive: string): string {
   const v = infinitive.toLowerCase();
   if (v.length === 0) return v;
+  if (ING_EXCEPTIONS[v]) return ING_EXCEPTIONS[v];
 
   if (v.endsWith("ie")) {
     return v.slice(0, -2) + "ying";
@@ -139,7 +152,6 @@ export const IRREGULAR_VERBS: IrregularVerb[] = [
   { infinitive: "cut", pastSimple: "cut", pastParticiple: "cut", germanTranslation: "schneiden", cefrLevel: "A2" },
   { infinitive: "put", pastSimple: "put", pastParticiple: "put", germanTranslation: "stellen / setzen / legen", cefrLevel: "A2" },
   { infinitive: "shut", pastSimple: "shut", pastParticiple: "shut", germanTranslation: "schließen", cefrLevel: "A2" },
-  { infinitive: "stand", pastSimple: "stood", pastParticiple: "stood", germanTranslation: "stehen", cefrLevel: "A2" },
   { infinitive: "wake", pastSimple: "woke", pastParticiple: "woken", germanTranslation: "aufwachen", cefrLevel: "A2" },
   { infinitive: "spend", pastSimple: "spent", pastParticiple: "spent", germanTranslation: "ausgeben / verbringen", cefrLevel: "A2" },
   { infinitive: "lend", pastSimple: "lent", pastParticiple: "lent", germanTranslation: "verleihen", cefrLevel: "A2" },
@@ -161,7 +173,6 @@ export const IRREGULAR_VERBS: IrregularVerb[] = [
   { infinitive: "grow", pastSimple: "grew", pastParticiple: "grown", germanTranslation: "wachsen", cefrLevel: "B1" },
   { infinitive: "draw", pastSimple: "drew", pastParticiple: "drawn", germanTranslation: "zeichnen", cefrLevel: "B1" },
   { infinitive: "blow", pastSimple: "blew", pastParticiple: "blown", germanTranslation: "blasen / wehen", cefrLevel: "B1" },
-  { infinitive: "fly", pastSimple: "flew", pastParticiple: "flown", germanTranslation: "fliegen", cefrLevel: "B1" },
   { infinitive: "freeze", pastSimple: "froze", pastParticiple: "frozen", germanTranslation: "frieren / einfrieren", cefrLevel: "B1" },
   { infinitive: "shake", pastSimple: "shook", pastParticiple: "shaken", germanTranslation: "schütteln", cefrLevel: "B1" },
   { infinitive: "bite", pastSimple: "bit", pastParticiple: "bitten", germanTranslation: "beißen", cefrLevel: "B1" },
@@ -173,7 +184,6 @@ export const IRREGULAR_VERBS: IrregularVerb[] = [
   { infinitive: "spring", pastSimple: "sprang", pastParticiple: "sprung", germanTranslation: "springen", cefrLevel: "B1" },
   { infinitive: "lay", pastSimple: "laid", pastParticiple: "laid", germanTranslation: "legen", cefrLevel: "B1", note: "lay = legen (etwas hinlegen). Lie = liegen — nicht verwechseln!" },
   { infinitive: "lie", pastSimple: "lay", pastParticiple: "lain", germanTranslation: "liegen", cefrLevel: "B1", note: "Verwechslungsgefahr: lie/lay/lain = liegen, NICHT lügen!" },
-  { infinitive: "rise", pastSimple: "rose", pastParticiple: "risen", germanTranslation: "aufsteigen", cefrLevel: "B1" },
   { infinitive: "hit", pastSimple: "hit", pastParticiple: "hit", germanTranslation: "schlagen / treffen", cefrLevel: "B1" },
   { infinitive: "hurt", pastSimple: "hurt", pastParticiple: "hurt", germanTranslation: "verletzen / wehtun", cefrLevel: "B1" },
   { infinitive: "cost", pastSimple: "cost", pastParticiple: "cost", germanTranslation: "kosten", cefrLevel: "B1" },

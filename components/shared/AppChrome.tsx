@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { useUserStore } from "@/lib/store";
 import { Nav } from "./Nav";
 import { DailyGoalsSidebar } from "./DailyGoalsSidebar";
 import { OnboardingLazy } from "./OnboardingLazy";
@@ -18,10 +20,20 @@ interface Props {
   children: React.ReactNode;
   /** From the root layout — true when an authenticated session is present. */
   signedIn: boolean;
+  /** Supabase user id of that session (null when signed out). */
+  userId: string | null;
 }
 
-export function AppChrome({ children, signedIn }: Props) {
+export function AppChrome({ children, signedIn, userId }: Props) {
   const pathname = usePathname();
+  const hydrated = useUserStore((s) => s.hydrated);
+  const bindOwner = useUserStore((s) => s.bindOwner);
+
+  // Tie the persisted learning state to the signed-in account, so another
+  // account on this browser never sees the previous user's goals/progress.
+  useEffect(() => {
+    if (hydrated && userId) bindOwner(userId);
+  }, [hydrated, userId, bindOwner]);
   // Bare layout (no Nav, no DailyGoals sidebar):
   //   - /auth/* (login, signup, reset, callback, update-password)
   //   - "/" when the visitor isn't signed in (landing page brings its own

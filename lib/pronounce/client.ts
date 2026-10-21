@@ -86,7 +86,12 @@ export async function fetchPronunciation(
     try {
       const res = await fetch(`/api/pronounce?word=${encodeURIComponent(word)}`);
       if (!res.ok) throw new Error(`pronounce ${res.status}`);
-      const data = (await res.json()) as PronunciationResult;
+      const data = (await res.json()) as PronunciationResult & { error?: string };
+      // The route answers 200 + `error` when the dictionary lookup itself
+      // failed (timeout / upstream 5xx). That's a transient miss, not
+      // "this word has no pronunciation" — caching it would hide IPA and
+      // native audio for this word on this device forever.
+      if (data.error) return { word, ipa: data.ipa, audioUrl: data.audioUrl };
       cache.set(word, data);
       persist(cache);
       return data;

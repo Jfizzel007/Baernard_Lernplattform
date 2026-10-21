@@ -8,6 +8,7 @@ import { Settings, LogOut, User as UserIcon, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
+import { useUserStore } from "@/lib/store";
 import { CefrLevelSwitcher } from "./CefrLevelSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -254,6 +255,7 @@ function DrawerUserSection({ onClose }: { onClose: () => void }) {
     try {
       const supabase = createClient();
       await supabase.auth.signOut();
+      useUserStore.getState().clearSensitiveCache();
       onClose();
       router.replace("/auth/login");
       router.refresh();
@@ -325,6 +327,7 @@ function UserMenu() {
     try {
       const supabase = createClient();
       await supabase.auth.signOut();
+      useUserStore.getState().clearSensitiveCache();
       router.replace("/auth/login");
       router.refresh();
     } finally {

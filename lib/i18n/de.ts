@@ -893,6 +893,8 @@ const de = {
     saving: "Speichere…",
     save: "Speichern",
     saved: "Text gespeichert",
+    textLimitReached: (limit: number) =>
+      `Du hast bereits ${limit} Texte gespeichert. Lösche ältere Texte, um neue hinzuzufügen.`,
     saveFailed: "Speichern fehlgeschlagen",
     delete: "Löschen",
     deleteConfirm: (name: string): string =>

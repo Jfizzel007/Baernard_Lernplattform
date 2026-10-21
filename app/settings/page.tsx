@@ -113,7 +113,9 @@ export default function SettingsPage() {
         throw new Error(data.error ?? data.detail ?? "Delete failed");
       }
       // Sign out locally so the browser state matches reality; the server
-      // already wiped both Prisma + Supabase Auth.
+      // already wiped both Prisma + Supabase Auth. The persisted learning
+      // state belonged to that account too.
+      useUserStore.getState().clearUserData();
       try {
         const sb = createSupabaseBrowserClient();
         await sb.auth.signOut();

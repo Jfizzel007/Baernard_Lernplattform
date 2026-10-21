@@ -18,16 +18,19 @@ export function shuffle<T>(arr: readonly T[]): T[] {
   return out;
 }
 
-export function formatRelative(date: Date | string): string {
+/**
+ * "vor 3 Tagen" / "in 2 Stunden" in the UI language. Works for past
+ * timestamps (conversations, saved texts) and future ones (next review) —
+ * the old version treated every future date as "just now".
+ */
+export function formatRelative(date: Date | string, locale: string = "de"): string {
   const d = typeof date === "string" ? new Date(date) : date;
-  const diff = Date.now() - d.getTime();
-  const seconds = Math.floor(diff / 1000);
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return d.toLocaleDateString();
+  const seconds = Math.trunc((d.getTime() - Date.now()) / 1000);
+  const abs = Math.abs(seconds);
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  if (abs < 60) return rtf.format(0, "second");
+  if (abs < 3600) return rtf.format(Math.trunc(seconds / 60), "minute");
+  if (abs < 86_400) return rtf.format(Math.trunc(seconds / 3600), "hour");
+  if (abs < 7 * 86_400) return rtf.format(Math.trunc(seconds / 86_400), "day");
+  return d.toLocaleDateString(locale);
 }

@@ -219,6 +219,21 @@ interface UserStore {
    *  skill-tree mastery tinting on the GrammarReference page. */
   topicDrills: Record<string, number>;
   bumpTopicDrill: (topicId: string) => void;
+
+  // ─── Account binding ─────────────────────────────────────────────────
+  /** Supabase user id the persisted learning data belongs to. */
+  ownerId: string | null;
+  /**
+   * Called with the signed-in user id. A different account on the same
+   * browser gets fresh user-scoped state (goals, progress, weakness report
+   * …) instead of inheriting the previous user's; device preferences
+   * (theme, language, voice) stay.
+   */
+  bindOwner: (userId: string) => void;
+  /** Wipe all user-scoped state (account deletion). */
+  clearUserData: () => void;
+  /** Sign-out: drop the cached weakness report — it quotes the learner's own sentences. */
+  clearSensitiveCache: () => void;
 }
 
 export interface WeaknessPattern {
@@ -243,6 +258,26 @@ const ZERO_PROGRESS: Record<DailyGoalKind, number> = {
   grammar: 0,
   verbs: 0,
 };
+
+/**
+ * State that belongs to one learner, as opposed to device preferences.
+ * Reset whenever a different account signs in on this browser.
+ */
+function userScopedDefaults() {
+  return {
+    cefrLevel: "B1" as CefrLevel,
+    dailyNewLimit: 15,
+    onboardingDone: false,
+    reverseReview: false,
+    goalTargets: { ...DEFAULT_GOAL_TARGETS },
+    goalProgress: { ...ZERO_PROGRESS },
+    goalDateKey: localDateKey(),
+    cambridgeAutoImportDone: false,
+    weaknessReport: null,
+    weaknessReportFetchedAt: 0,
+    topicDrills: {},
+  };
+}
 
 export const useUserStore = create<UserStore>()(
   persist(
@@ -357,6 +392,21 @@ export const useUserStore = create<UserStore>()(
             [topicId]: (s.topicDrills[topicId] ?? 0) + 1,
           },
         })),
+
+      ownerId: null,
+      bindOwner: (userId) => {
+        const { ownerId } = get();
+        if (ownerId === userId) return;
+        // A snapshot from before accounts were tracked belongs to whoever
+        // has been using this browser — adopt it instead of wiping it.
+        if (ownerId === null) {
+          set({ ownerId: userId });
+          return;
+        }
+        set({ ...userScopedDefaults(), ownerId: userId });
+      },
+      clearUserData: () => set({ ...userScopedDefaults(), ownerId: null }),
+      clearSensitiveCache: () => set({ weaknessReport: null, weaknessReportFetchedAt: 0 }),
     }),
     {
       name: "fluentpath-user",
