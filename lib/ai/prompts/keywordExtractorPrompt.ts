@@ -1,4 +1,5 @@
 import type { CefrLevel } from "@/lib/cefr";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 export interface KeywordSuggestion {
   word: string;
@@ -23,6 +24,8 @@ Below is a short text the assistant just wrote. Extract the ${count} most useful
 - Words that are clearly above the learner's already-known basics but still relevant for level ${args.level}.
 - Useful collocations or phrasal verbs.
 - Avoid trivial words (the, a, is) and over-specialized jargon.
+
+${BRITISH_ENGLISH_RULE}
 
 Text:
 """

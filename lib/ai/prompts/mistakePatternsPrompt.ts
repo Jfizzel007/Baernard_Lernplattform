@@ -1,4 +1,5 @@
 import type { CefrLevel } from "@/lib/cefr";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 export interface MistakePattern {
   category: string;        // short tag in native language (e.g. "Tempora", "Artikel", "Wortwahl")
@@ -39,6 +40,9 @@ Group these into 3–6 categories like:
 - "Rechtschreibung"
 - "False friends DE→EN"
 …or whatever categories actually fit the data.
+
+${BRITISH_ENGLISH_RULE}
+So a correction that only changes American to British spelling or vocabulary is not a mistake — leave it out of every category.
 
 For each category, return:
 - "category": short label IN ${native}

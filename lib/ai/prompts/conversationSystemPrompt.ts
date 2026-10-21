@@ -1,5 +1,6 @@
 import type { CefrLevel } from "@/lib/cefr";
 import { CORRECTION_INSTRUCTIONS } from "./correctionInstructions";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 interface LevelGuide {
   vocabRange: string;
@@ -88,6 +89,8 @@ export function buildSystemPrompt({
       `- Always end with something the learner can react to (a question, a request, or a clear conversational opening).`,
       `- If the learner writes in ${nativeLanguage}, gently nudge back to English with ONE short ${nativeLanguage} hint in brackets — but stay in character.`,
       ``,
+      BRITISH_ENGLISH_RULE,
+      ``,
       CORRECTION_INSTRUCTIONS,
     ].join("\n");
   }
@@ -111,6 +114,8 @@ export function buildSystemPrompt({
     `- If the learner writes in ${nativeLanguage}, answer in English but add ONE short ${nativeLanguage} hint in brackets to nudge them back, e.g. "(versuch's auf Englisch!)".`,
     ``,
     topicLine,
+    ``,
+    BRITISH_ENGLISH_RULE,
     ``,
     CORRECTION_INSTRUCTIONS,
   ].join("\n");

@@ -1,4 +1,5 @@
 import type { CefrLevel } from "@/lib/cefr";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 export interface VocabExtraction {
   word: string;
@@ -30,5 +31,7 @@ Return a single, strict JSON object (no markdown, no commentary) with these keys
 Rules:
 - Output VALID JSON only. No prose before or after.
 - "translation" should be just the word(s), not a full sentence.
-- The example sentence should be ${args.level === "A1" || args.level === "A2" ? "very short and simple" : "natural and contextual"}.`;
+- The example sentence should be ${args.level === "A1" || args.level === "A2" ? "very short and simple" : "natural and contextual"}.
+
+${BRITISH_ENGLISH_RULE}`;
 }

@@ -1,4 +1,5 @@
 import type { CefrLevel } from "@/lib/cefr";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 export interface PronunciationItem {
   text: string;          // sentence to read aloud
@@ -19,13 +20,17 @@ export function buildPronunciationGeneratorPrompt(args: {
   const native = args.nativeLanguage ?? process.env.NATIVE_LANGUAGE ?? "German";
   return `You are designing a pronunciation drill for a CEFR ${args.level} learner whose native language is ${native}.
 
-Generate 5 short sentences for the learner to read aloud. Mix easy + tricky pronunciation challenges typical for ${native} speakers (e.g. "th" sounds, "w" vs "v", "r"-coloring, vowel length, weak vs strong syllables).
+Generate 5 short sentences for the learner to read aloud. Mix easy + tricky pronunciation challenges typical for ${native} speakers (e.g. "th" sounds, "w" vs "v", the British "r" — never rolled, silent in words like "car", "first", "water" — vowel length, weak vs strong syllables).
+
+The model audio is a British (RP) voice, so target British pronunciation throughout.
 
 Strict per item:
 - Length 4–10 words per sentence at level ${args.level}.
 - Include the ${native} translation.
 - "focusHint" is a one-line ${native} note about what's tricky for ${native} speakers (skip if nothing tricky).
-- "ipa" is OPTIONAL for the trickiest single word in the sentence.
+- "ipa" is OPTIONAL for the trickiest single word in the sentence, in British RP transcription (non-rhotic: /ˈweðə/, not /ˈweðər/).
+
+${BRITISH_ENGLISH_RULE}
 
 Output STRICT JSON only:
 {
@@ -33,7 +38,7 @@ Output STRICT JSON only:
   "items": [
     {
       "text": "I think this weather is wonderful.",
-      "ipa": "/ˈweðər/",
+      "ipa": "/ˈweðə/",
       "translation": "${native} translation",
       "focusHint": "${native} hint"
     }

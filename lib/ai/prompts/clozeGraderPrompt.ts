@@ -1,5 +1,6 @@
 import type { CefrLevel } from "@/lib/cefr";
 import type { ClozeSentence } from "./clozeGeneratorPrompt";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 export interface BlankResult {
   /** The user's submitted answer for this blank. */
@@ -47,6 +48,8 @@ For each item below, decide whether the learner's answer for each blank is corre
 Be strict about:
 - wrong tense / wrong word class / wrong meaning
 - spelling errors that change the word
+
+${BRITISH_ENGLISH_RULE}
 
 Items (JSON):
 ${JSON.stringify(items, null, 2)}

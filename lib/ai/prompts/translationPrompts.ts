@@ -1,5 +1,6 @@
 import type { CefrLevel } from "@/lib/cefr";
 import { syllabusForPrompt, GERMAN_PITFALLS } from "@/lib/cefrSyllabus";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 /**
  * Translation drill: the learner gets one or more German sentences and has
@@ -63,9 +64,11 @@ Output STRICT JSON only:
 }
 
 CRITICAL:
-- The "reference" translation MUST be grammatically perfect and idiomatic English
+- The "reference" translation MUST be grammatically perfect and idiomatic British English
 - Difficulty MUST match ${args.level} — easier sentences for A1, longer/more clauses for B2+
-- "notes" is in ${native}, exactly one short hint per item`;
+- "notes" is in ${native}, exactly one short hint per item
+
+${BRITISH_ENGLISH_RULE}`;
 }
 
 /**
@@ -117,6 +120,8 @@ For each item:
 - Give partial credit (0.5–0.8) for "almost right" — only wholly wrong = 0
 - The "improved" field should be the user's answer with minimal fixes — DO NOT rewrite into a different sentence; only fix actual errors
 - "feedback" is ONE short ${native} sentence — what was right + what to fix. Encouraging, never patronising.
+
+${BRITISH_ENGLISH_RULE}
 
 Items to grade:
 ${JSON.stringify(pairs, null, 2)}

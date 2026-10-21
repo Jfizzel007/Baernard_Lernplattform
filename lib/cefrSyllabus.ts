@@ -49,8 +49,9 @@ export const CEFR_SYLLABUS: Record<CefrLevel, SyllabusEntry> = {
       "like/love/hate + -ing",
       "question words (what, where, when, who, how)",
     ],
-    vocabSize: "500–700 words (Cambridge YLE Flyers + EVP A1)",
-    source: "EVP A1 + Cambridge YLE Flyers wordlist",
+    // Cambridge YLE tiers: Starters = Pre-A1, Movers = A1, Flyers = A2.
+    vocabSize: "500–700 words (Cambridge YLE Starters + Movers + EVP A1)",
+    source: "EVP A1 + Cambridge YLE Starters (Pre-A1) and Movers (A1) wordlists",
   },
   A2: {
     topics: [
@@ -82,8 +83,8 @@ export const CEFR_SYLLABUS: Record<CefrLevel, SyllabusEntry> = {
       "infinitive of purpose (to + verb)",
       "reflexive pronouns (basic)",
     ],
-    vocabSize: "1,000–1,500 words (Cambridge KET + EVP A2)",
-    source: "EVP A2 + Cambridge KET wordlist",
+    vocabSize: "1,000–1,500 words (Cambridge YLE Flyers + KET + EVP A2)",
+    source: "EVP A2 + Cambridge YLE Flyers (A2) and KET wordlists",
   },
   B1: {
     topics: [
@@ -228,7 +229,7 @@ Source: ${s.source}`;
 export const GERMAN_PITFALLS = `For German-speaking learners specifically, watch out for these common interference patterns:
 - present perfect vs simple past (German Perfekt over-generalises into English)
 - since vs for
-- word order in subordinate clauses (no V2 in English)
+- word order: no V2 inversion after a fronted adverbial ("Tomorrow I am going…", not "Tomorrow am I going…") and no verb-final subordinate clauses ("…because I was tired", not "…because I tired was")
 - false friends: become/bekommen, sensible/sensibel, gift/Gift, eventually/eventuell, actually/aktuell, chef/Chef, handy/Handy, brave/brav, ordinary/ordinär
 - pronunciation: th-sounds, w/v contrast, vowel length, syllable stress
 - article use (English doesn't always need an article where German does)

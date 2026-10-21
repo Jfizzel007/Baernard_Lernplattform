@@ -683,3 +683,17 @@ export function topicsForLevel(level: CefrLevel): GrammarTopic[] {
 export function getTopic(id: string): GrammarTopic | null {
   return GRAMMAR_TOPICS.find((t) => t.id === id) ?? null;
 }
+
+/**
+ * Looks a topic up by its English or German title. Grammar drills reach the
+ * cloze generator as `{ title, explanation }` only (see app/lessons/page.tsx),
+ * so the title is the key back to the topic's category.
+ */
+export function findTopicByTitle(title: string): GrammarTopic | null {
+  const wanted = title.trim().toLowerCase();
+  return (
+    GRAMMAR_TOPICS.find(
+      (t) => t.title.en.toLowerCase() === wanted || t.title.de.toLowerCase() === wanted
+    ) ?? null
+  );
+}

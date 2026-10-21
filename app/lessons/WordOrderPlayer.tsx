@@ -19,9 +19,13 @@ import { useUserStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toast";
 import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
 import { cn } from "@/lib/utils";
+import { isAcceptableWordOrder } from "@/lib/wordOrder";
 
 interface Item {
+  /** Model answer: the chips are cut from it and it's shown when the learner is wrong. */
   correct: string;
+  /** Every correct ordering (incl. `correct`). Missing on exercises stored before it existed. */
+  acceptable?: string[];
   german: string;
   rule: string;
 }
@@ -259,7 +263,8 @@ function SentenceRound({
   };
 
   const userSentence = picked.map((i) => chips[i]).join(" ").replace(/\s+([.,!?;:])/g, "$1");
-  const ok = normalize(userSentence) === normalize(item.correct);
+  // Several orders can be right (adverb placement): accept any listed one.
+  const ok = isAcceptableWordOrder(userSentence, item);
 
   return (
     <Card className="neon-card">
@@ -439,8 +444,4 @@ function shuffle<T>(arr: T[]): T[] {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
-}
-
-function normalize(s: string): string {
-  return s.toLowerCase().trim().replace(/\s+/g, " ").replace(/\s+([.,!?;:])/g, "$1");
 }

@@ -1,4 +1,5 @@
 import type { CefrLevel } from "@/lib/cefr";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 /**
  * Voice journal feedback: the user records 30s–2min of free speech, we
@@ -41,7 +42,9 @@ export function buildVoiceJournalPrompt(args: {
   const native = args.nativeLanguage ?? process.env.NATIVE_LANGUAGE ?? "German";
   return `You are a warm, experienced English teacher giving feedback to a CEFR ${args.level} learner whose native language is ${native}.
 
-The learner recorded a free-speech voice journal (talking about their day, an opinion, anything). Whisper transcribed it; the transcript may contain typos and Whisper's punctuation guesses. Treat the transcript as a fair record of what was actually said.
+The learner recorded a free-speech voice journal (talking about their day, an opinion, anything). Whisper transcribed it; the transcript may contain typos and Whisper's punctuation guesses. Treat the transcript as a fair record of what was actually said. Spelling, capitalisation and punctuation come from the transcription, not from the learner — never report them as issues.
+
+${BRITISH_ENGLISH_RULE}
 
 Transcript:
 """
@@ -57,7 +60,7 @@ Your job: give feedback that is
 
 Output STRICT JSON only:
 {
-  "headline": "${native} 1-line encouraging headline (e.g. 'Strong start — your past simple is solid!').",
+  "headline": "${native} 1-line encouraging headline (e.g. the ${native} for 'Strong start — your past simple is solid!').",
   "overallScore": 0.7,
   "strongest": "${native} one-liner naming the best aspect (grammar topic, vocabulary, fluency, …).",
   "issues": [

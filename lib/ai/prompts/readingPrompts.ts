@@ -1,5 +1,6 @@
 import type { CefrLevel } from "@/lib/cefr";
 import { syllabusForPrompt } from "@/lib/cefrSyllabus";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 export interface ReadingQuestion {
   prompt: string;
@@ -30,6 +31,8 @@ ${syllabusForPrompt(args.level)}
 Generate ONE short passage (${range} words) on the topic "${topic}", strictly at level ${args.level}. The passage should reward attentive reading: contain at least one date, name, number, or specific detail that the questions will probe.
 
 Then 3 short comprehension questions in English, each with a single short expected answer (1–4 words).
+
+${BRITISH_ENGLISH_RULE}
 
 Output STRICT JSON only (no markdown, no commentary):
 {
@@ -92,6 +95,8 @@ export function buildReadingGraderPrompt(args: {
 
 Be lenient about: capitalization, punctuation, articles, slight rewording that preserves meaning.
 Be strict about: wrong meaning, wrong fact, missing details.
+
+${BRITISH_ENGLISH_RULE}
 
 Passage:
 """

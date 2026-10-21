@@ -6,7 +6,10 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
+import { toWordOrderItems } from "@/lib/wordOrder";
 import {
   buildWordOrderGenerator,
   type WordOrderContent,
@@ -16,9 +19,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 interface CreateBody {
-  level?: string;
-  topic?: string;
-  count?: number;
+  level?: unknown;
+  topic?: unknown;
+  count?: unknown;
 }
 
 export async function POST(req: NextRequest) {
@@ -28,10 +31,18 @@ export async function POST(req: NextRequest) {
   if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
   let body: CreateBody = {};
   try {
-    body = (await req.json()) as CreateBody;
+    const raw: unknown = await req.json();
+    if (raw && typeof raw === "object") body = raw as CreateBody;
   } catch {
-    /* ignore */
+    /* empty body is fine */
   }
+  if (exceeds(body.topic, LIMITS.promptField)) {
+    return tooLong("topic", LIMITS.promptField);
+  }
+  const topic =
+    typeof body.topic === "string" && body.topic.trim() ? body.topic.trim() : undefined;
+  const count =
+    typeof body.count === "number" && Number.isFinite(body.count) ? body.count : undefined;
   const level: CefrLevel = isCefrLevel(body.level)
     ? body.level
     : isCefrLevel(user.cefrLevel)
@@ -45,23 +56,17 @@ export async function POST(req: NextRequest) {
   try {
     const result = await anthropic.messages.create({
       model: CLAUDE_FAST_MODEL,
-      max_tokens: 1500,
+      // Up to 8 items, each with german + rule + every acceptable ordering:
+      // ~1,500 tokens used to cut the JSON off mid-item. Unused room is free.
+      max_tokens: 4000,
       messages: [
         {
           role: "user",
-          content: buildWordOrderGenerator({
-            level,
-            topic: body.topic,
-            count: body.count,
-          }),
+          content: buildWordOrderGenerator({ level, topic, count }),
         },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
-    content = parseJson(text);
+    content = parseContent(messageText(result, "exercises/word-order"), level, topic);
   } catch (err) {
     return apiError("exercises/word-order", err, "Generation failed", 502);
   }
@@ -71,7 +76,7 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       type: "word-order",
       cefrLevel: level,
-      topic: body.topic ?? null,
+      topic: topic ?? null,
       content: JSON.stringify(content),
     },
   });
@@ -79,10 +84,28 @@ export async function POST(req: NextRequest) {
   return Response.json({ exercise: { ...exercise, content } });
 }
 
-function parseJson(raw: string): WordOrderContent {
-  const parsed = parseLooseJson<WordOrderContent>(raw);
-  if (!parsed || !Array.isArray(parsed.items) || parsed.items.length === 0) {
+/**
+ * Validates the model output. Every stored item gets an `acceptable` list
+ * built only from the reference's own words, falling back to [correct].
+ */
+function parseContent(
+  raw: string,
+  level: CefrLevel,
+  topic: string | undefined
+): WordOrderContent {
+  const parsed: unknown = parseLooseJson(raw);
+  const obj =
+    parsed && typeof parsed === "object" ? (parsed as { topic?: unknown; items?: unknown }) : {};
+  const items = toWordOrderItems(obj.items);
+  if (items.length === 0) {
     throw new Error("Word-order generator returned an unexpected shape");
   }
-  return parsed as WordOrderContent;
+  return {
+    cefrLevel: level,
+    topic:
+      typeof obj.topic === "string" && obj.topic.trim()
+        ? obj.topic.trim()
+        : (topic ?? "everyday life"),
+    items,
+  };
 }

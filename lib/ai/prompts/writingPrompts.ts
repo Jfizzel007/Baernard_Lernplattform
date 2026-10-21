@@ -1,5 +1,6 @@
 import type { CefrLevel } from "@/lib/cefr";
 import { syllabusForPrompt, GERMAN_PITFALLS } from "@/lib/cefrSyllabus";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 export interface WritingPromptContent {
   cefrLevel: CefrLevel;
@@ -26,6 +27,8 @@ export function buildWritingPromptGenerator(args: {
 ${syllabusForPrompt(args.level)}
 
 ${topicLine}
+
+${BRITISH_ENGLISH_RULE}
 
 Output STRICT JSON only:
 {
@@ -96,7 +99,7 @@ export function buildWritingGraderPrompt(args: {
   return `You are an experienced English writing teacher grading a CEFR ${args.level} learner's response.
 Native language: ${native}.
 
-${native === "German" ? GERMAN_PITFALLS + "\n\n" : ""}
+${native === "German" ? GERMAN_PITFALLS + "\n\n" : ""}${BRITISH_ENGLISH_RULE}
 
 Task the learner saw:
 """
@@ -123,9 +126,9 @@ Output STRICT JSON only:
   "improvedVersion": "Polished English rewrite at level ${args.level}",
   "issues": [
     {
-      "excerpt": "I goed to the store",
+      "excerpt": "I goed to the shop",
       "category": "grammar",
-      "suggestion": "I went to the store",
+      "suggestion": "I went to the shop",
       "explanation": "${native} short reason"
     }
   ]

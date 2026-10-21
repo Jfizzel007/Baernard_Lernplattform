@@ -1,5 +1,6 @@
 import type { CefrLevel } from "@/lib/cefr";
 import { syllabusForPrompt } from "@/lib/cefrSyllabus";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 export interface ListeningQuestion {
   prompt: string;            // English question
@@ -29,6 +30,8 @@ ${syllabusForPrompt(args.level)}
 
 Generate ONE short passage (${wordRange} words) on the topic "${topic}", strictly at level ${args.level}.
 Then 3 short comprehension questions in English, each with a single short expected answer (1–4 words).
+
+${BRITISH_ENGLISH_RULE}
 
 Output STRICT JSON only — no markdown, no commentary:
 {
@@ -103,6 +106,8 @@ Native language: ${native}.
 
 Be lenient about: capitalization, punctuation, articles, slight rewording that preserves meaning, paraphrases.
 Be strict about: wrong meaning, wrong fact (different person, time, place).
+
+${BRITISH_ENGLISH_RULE}
 
 Passage the learner heard:
 """
