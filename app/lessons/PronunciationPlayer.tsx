@@ -57,13 +57,26 @@ export function PronunciationPlayer({ level, onBack }: Props) {
   // Previously the stream was a local const only stopped in recorder.onstop;
   // navigating away mid-recording left the mic track (and OS LED) on.
   const streamRef = useRef<MediaStream | null>(null);
+  // Set synchronously before `await getUserMedia` — `recordingIdx` only flips
+  // after the await, so a double click used to open two mics.
+  const startingRef = useRef(false);
+  const unmountedRef = useRef(false);
 
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
-      try {
-        recorderRef.current?.stop();
-      } catch {
-        /* recorder may already be inactive */
+      unmountedRef.current = true;
+      const r = recorderRef.current;
+      recorderRef.current = null;
+      if (r) {
+        // Detach onstop first: it uploads + scores the clip (paid Whisper
+        // call, goal counted) — not wanted when the user leaves mid-recording.
+        r.onstop = null;
+        try {
+          r.stop();
+        } catch {
+          /* recorder may already be inactive */
+        }
       }
       streamRef.current?.getTracks().forEach((tr) => tr.stop());
       streamRef.current = null;
@@ -107,9 +120,15 @@ export function PronunciationPlayer({ level, onBack }: Props) {
   };
 
   const startRecording = async (idx: number) => {
-    if (recordingIdx !== null) return;
+    if (recordingIdx !== null || startingRef.current) return;
+    startingRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Unmounted while the permission prompt / device open was pending.
+      if (unmountedRef.current) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        return;
+      }
       streamRef.current = stream;
       const mimeType = pickMime();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -132,6 +151,8 @@ export function PronunciationPlayer({ level, onBack }: Props) {
         title: t.conversation.mic.micUnavailable,
         description: err instanceof Error ? err.message : String(err),
       });
+    } finally {
+      startingRef.current = false;
     }
   };
 

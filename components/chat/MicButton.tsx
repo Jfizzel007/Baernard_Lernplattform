@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mic, Square, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -17,14 +17,47 @@ type State = "idle" | "recording" | "uploading";
 export function MicButton({ onTranscript, disabled }: MicButtonProps) {
   const [state, setState] = useState<State>("idle");
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  // Set synchronously before `await getUserMedia` — `state` only flips after
+  // the await, so a double click used to open two mics.
+  const startingRef = useRef(false);
+  const unmountedRef = useRef(false);
   const { toast } = useToast();
   const t = useT();
 
+  // Release the mic on unmount. onstop is detached first so leaving
+  // mid-recording doesn't still upload + transcribe the clip.
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      const r = recorderRef.current;
+      recorderRef.current = null;
+      if (r && r.state !== "inactive") {
+        r.onstop = null;
+        try {
+          r.stop();
+        } catch {
+          /* ignore */
+        }
+      }
+      streamRef.current?.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    };
+  }, []);
+
   const start = async () => {
-    if (state !== "idle") return;
+    if (state !== "idle" || startingRef.current) return;
+    startingRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Unmounted while the permission prompt / device open was pending.
+      if (unmountedRef.current) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        return;
+      }
+      streamRef.current = stream;
       const mimeType = pickMime();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       chunksRef.current = [];
@@ -33,6 +66,7 @@ export function MicButton({ onTranscript, disabled }: MicButtonProps) {
       };
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
+        if (streamRef.current === stream) streamRef.current = null;
         await upload(new Blob(chunksRef.current, { type: recorder.mimeType }));
       };
       recorder.start();
@@ -40,11 +74,16 @@ export function MicButton({ onTranscript, disabled }: MicButtonProps) {
       setState("recording");
     } catch (err) {
       console.error(err);
+      // If we got a stream but failed before wiring the recorder, free it.
+      streamRef.current?.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
       toast({
         variant: "error",
         title: t.conversation.mic.micUnavailable,
         description: t.conversation.mic.micUnavailableHint,
       });
+    } finally {
+      startingRef.current = false;
     }
   };
 

@@ -205,7 +205,8 @@ interface UserStore {
    * Last successfully fetched mistake-patterns report. Cached client-side
    * so the home dashboard can show the top weaknesses without burning a
    * Claude call on every page load. Refreshed at most every 6 hours
-   * (or on explicit user action).
+   * (or on explicit user action). `null` + non-zero fetchedAt = "checked,
+   * not enough corrections yet" — also cached.
    */
   weaknessReport: { totalMistakes: number; patterns: WeaknessPattern[]; summary: string } | null;
   weaknessReportFetchedAt: number; // epoch ms
@@ -340,10 +341,12 @@ export const useUserStore = create<UserStore>()(
 
       weaknessReport: null,
       weaknessReportFetchedAt: 0,
+      // Stamp the time even for `null` ("too few corrections") so that result
+      // is cached too — otherwise every Home visit re-triggers a paid analysis.
       setWeaknessReport: (weaknessReport) =>
         set({
           weaknessReport,
-          weaknessReportFetchedAt: weaknessReport ? Date.now() : 0,
+          weaknessReportFetchedAt: Date.now(),
         }),
 
       topicDrills: {},

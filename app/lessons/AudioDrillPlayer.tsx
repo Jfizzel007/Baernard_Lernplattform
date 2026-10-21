@@ -48,16 +48,16 @@ export function AudioDrillPlayer({ level, onBack }: Props) {
   const [results, setResults] = useState<boolean[]>([]);
 
   useEffect(() => {
-    fetch("/api/vocab")
-      .then((r) => r.json())
-      .then((d) => {
-        const all = (d.cards as VocabCard[]) ?? [];
-        // Prefer this level's cards; fall back to any.
-        const matching = all.filter((c) => c.cefrLevel === level);
-        const pool = matching.length >= BATCH_SIZE ? matching : all;
-        const shuffled = shuffle(pool).slice(0, BATCH_SIZE);
-        setCards(shuffled);
-      })
+    const fetchCards = (query: string) =>
+      fetch(`/api/vocab${query}`)
+        .then((r) => r.json())
+        .then((d) => (d.cards as VocabCard[]) ?? []);
+    // Filter server-side: the unfiltered list is capped at the earliest-due
+    // 200, which for most decks are all A1 — a B1 drill would never see B1.
+    // Prefer this level's cards; fall back to any.
+    fetchCards(`?level=${level}`)
+      .then((matching) => (matching.length >= BATCH_SIZE ? matching : fetchCards("")))
+      .then((pool) => setCards(shuffle(pool).slice(0, BATCH_SIZE)))
       .catch(() => setCards([]));
   }, [level]);
 
@@ -89,7 +89,8 @@ export function AudioDrillPlayer({ level, onBack }: Props) {
   }, [cards]);
 
   const submit = () => {
-    if (!current) return;
+    // Mirror the disabled Check button so Enter on an empty field is a no-op.
+    if (!current || !typed.trim()) return;
     setRevealed(true);
     setResults((prev) => [...prev, isCorrect]);
     useUserStore.getState().trackGoal("audioDrill", 1);

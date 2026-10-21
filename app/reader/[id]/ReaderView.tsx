@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/popover";
 import { useT } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { useUserStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -50,13 +51,21 @@ export function ReaderView({ id }: { id: string }) {
   const { toast } = useToast();
   const cefrLevel = useUserStore((s) => s.cefrLevel);
   const [data, setData] = useState<ReaderData | null>(null);
+  const [loadError, setLoadError] = useState<"notFound" | "failed" | null>(null);
   const [colorize, setColorize] = useState(true);
 
   useEffect(() => {
+    // A 404 body ({ error }) must never land in `data` — statusFor would
+    // crash on the missing wordStatuses (e.g. opening a deleted text's link).
     fetch(`/api/reader/text/${id}`)
-      .then((r) => r.json())
-      .then((d) => setData(d as ReaderData))
-      .catch(() => setData(null));
+      .then(async (r) => {
+        if (!r.ok) {
+          setLoadError(r.status === 404 ? "notFound" : "failed");
+          return;
+        }
+        setData((await r.json()) as ReaderData);
+      })
+      .catch(() => setLoadError("failed"));
   }, [id]);
 
   // Tokenize the text into renderable runs: words and non-words (whitespace,
@@ -122,6 +131,18 @@ export function ReaderView({ id }: { id: string }) {
       });
     }
   };
+
+  if (loadError) {
+    const notFound = loadError === "notFound";
+    return (
+      <EmptyState
+        mascot={notFound ? "bear-angry" : "bear-confused"}
+        title={notFound ? t.notFound.title : t.errors.title}
+        description={notFound ? t.notFound.body : t.errors.body}
+        primaryCta={{ label: t.reader.backToLibrary, href: "/reader" }}
+      />
+    );
+  }
 
   if (!data) {
     return (

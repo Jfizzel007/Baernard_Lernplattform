@@ -93,11 +93,14 @@ export default function ReviewClient() {
     try {
       const newBonus = bonus + BONUS_STEP;
       const fresh = await loadCards(newBonus);
-      // Replace the queue with the (larger) result. Already-reviewed cards
-      // won't reappear because their nextReviewAt has been pushed.
-      setCards(fresh);
+      // Replace the queue with a fresh batch. Already-reviewed cards are NOT
+      // in `fresh` (their nextReviewAt was pushed / they're no longer new),
+      // so restart at 0 — indexing by reviewedCount would skip unseen cards
+      // or land past the end. The server returns limit+bonus new cards, so
+      // cap at one step to give exactly "+N more".
+      setCards(fresh.slice(0, BONUS_STEP));
       setBonus(newBonus);
-      setIndex(reviewedCount); // continue right after what's already done
+      setIndex(0);
     } finally {
       setLoadingBonus(false);
     }

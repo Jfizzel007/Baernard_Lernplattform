@@ -51,7 +51,7 @@ interface Props {
 export function ListeningPlayer({ level, onBack }: Props) {
   const t = useT();
   const { toast } = useToast();
-  const { play } = useTtsPlayer();
+  const { play, stop } = useTtsPlayer();
   const [topic, setTopic] = useState("");
   const [exercise, setExercise] = useState<ListeningExercise | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -117,10 +117,15 @@ export function ListeningPlayer({ level, onBack }: Props) {
   };
 
   const reset = () => {
+    // Stop the old passage and drop dictation state — otherwise it keeps
+    // playing and the old (locked) dictation gets scored against the new text.
+    stop();
     setExercise(null);
     setAnswers([]);
     setGrade(null);
     setShowTranscript(false);
+    setDictation("");
+    setDictationChecked(false);
   };
 
   const playingRef = useRef(false); // synchronous double-click guard

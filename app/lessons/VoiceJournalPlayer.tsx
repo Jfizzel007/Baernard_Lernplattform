@@ -94,6 +94,7 @@ export function VoiceJournalPlayer({ level, onBack }: Props) {
   const audioUrlRef = useRef<string | null>(null);
   const replayAudioRef = useRef<HTMLAudioElement | null>(null);
   const startingRef = useRef(false); // guard against rapid mic toggle
+  const unmountedRef = useRef(false);
 
   const prompts = language === "de" ? PROMPTS_DE : PROMPTS_EN;
   const prompt = prompts[promptIdx];
@@ -102,10 +103,17 @@ export function VoiceJournalPlayer({ level, onBack }: Props) {
   // state value) so the stale-closure on the empty deps array doesn't
   // bite — the cleanup runs once and reads the latest URL via ref.
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
-      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      unmountedRef.current = true;
+      const r = recorderRef.current;
+      recorderRef.current = null;
+      if (r && r.state !== "inactive") {
+        // Detach onstop first: it would transcribe + coach the clip (two
+        // paid calls, goal counted) after the user already left.
+        r.onstop = null;
         try {
-          recorderRef.current.stop();
+          r.stop();
         } catch {
           /* ignore */
         }
@@ -138,6 +146,11 @@ export function VoiceJournalPlayer({ level, onBack }: Props) {
     startingRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Unmounted while the permission prompt / device open was pending.
+      if (unmountedRef.current) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        return;
+      }
       streamRef.current = stream;
       const mimeType = pickMime();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -162,6 +175,9 @@ export function VoiceJournalPlayer({ level, onBack }: Props) {
       recorderRef.current = recorder;
       startedAtRef.current = Date.now();
       setElapsed(0);
+      // This closure outlives the render it was created in, so the 2-min cap
+      // relies on stopRecording() reading the recorder ref, not `recording`
+      // state (which is still false here and made the cap never fire).
       tickRef.current = setInterval(() => {
         const e = Math.floor((Date.now() - startedAtRef.current) / 1000);
         setElapsed(e);
@@ -185,11 +201,13 @@ export function VoiceJournalPlayer({ level, onBack }: Props) {
   };
 
   const stopRecording = () => {
-    if (!recording) return;
-    setRecording(false);
+    // Ref-based guard (not `recording` state) — also called from the timer's
+    // stale closure, see startRecording.
     const r = recorderRef.current;
+    if (!r) return;
     recorderRef.current = null;
-    if (r && r.state !== "inactive") {
+    setRecording(false);
+    if (r.state !== "inactive") {
       try {
         r.stop();
       } catch {

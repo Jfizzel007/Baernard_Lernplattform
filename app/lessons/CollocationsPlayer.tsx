@@ -217,6 +217,8 @@ function DrillSession({ items }: { items: Collocation[] }) {
   const ok = normalize(typed) === normalize(expected);
 
   const check = () => {
+    // Mirror the disabled Check button so Enter on an empty field is a no-op.
+    if (!typed.trim()) return;
     setRevealed(true);
     setResults((r) => [...r, ok]);
     useUserStore.getState().trackGoal("grammar", 1);

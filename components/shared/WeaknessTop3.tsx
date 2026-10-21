@@ -30,10 +30,12 @@ export function WeaknessTop3() {
   const [loading, setLoading] = useState(false);
   const [emptyChecked, setEmptyChecked] = useState(false);
 
-  const isStale = !cached || Date.now() - fetchedAt > WEAKNESS_CACHE_MS;
+  // Freshness is tracked for the empty ("too few corrections") result too,
+  // so `cached === null` alone doesn't mean "never fetched".
+  const isStale = Date.now() - fetchedAt > WEAKNESS_CACHE_MS;
 
   const fetchReport = async (force = false) => {
-    if (!force && !isStale && cached) return;
+    if (!force && !isStale) return;
     setLoading(true);
     try {
       const res = await fetch("/api/stats/mistakes");
@@ -60,7 +62,7 @@ export function WeaknessTop3() {
   // Auto-refresh on mount when cache is stale.
   useEffect(() => {
     if (!hydrated) return;
-    if (cached && !isStale) return;
+    if (!isStale) return;
     void fetchReport();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);

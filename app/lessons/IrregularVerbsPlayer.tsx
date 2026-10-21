@@ -261,6 +261,9 @@ function DrillSession({ verbs }: { verbs: IrregularVerb[] }) {
   const bothOK = v2OK && v3OK;
 
   const check = () => {
+    // Same rule as the disabled Check button — Enter in the first field
+    // must not grade an empty participle as wrong.
+    if (!v2.trim() || !v3.trim()) return;
     setRevealed(true);
     setResults((r) => [...r, bothOK]);
     useUserStore.getState().trackGoal("verbs", 1);

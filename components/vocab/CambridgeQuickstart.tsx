@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { GraduationCap, Loader2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ interface CambridgeStatus {
 export function CambridgeQuickstart({ existingCardCount }: { existingCardCount: number }) {
   const t = useT();
   const { toast } = useToast();
+  const router = useRouter();
   const cefrLevel = useUserStore((s) => s.cefrLevel);
   const dailyNewLimit = useUserStore((s) => s.dailyNewLimit);
   const cambridgeAutoImportDone = useUserStore((s) => s.cambridgeAutoImportDone);
@@ -106,6 +108,9 @@ export function CambridgeQuickstart({ existingCardCount }: { existingCardCount: 
           title: t.cambridgeQuickstart.autoImportToast(totalAdded),
         });
       }
+      // Re-run the server page so the vocabulary list shows the new cards
+      // (VocabularyContent syncs its local state from the fresh props).
+      if (totalAdded > 0) router.refresh();
       // Refresh status so the card hides itself when fully imported.
       await refreshStatus();
       return totalAdded;

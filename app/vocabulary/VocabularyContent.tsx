@@ -50,6 +50,14 @@ export function VocabularyContent({
   const goalReached = goalProgressVocab >= dailyNewLimit;
 
   const [cards, setCards] = useState(initialCards);
+  // Adopt fresh server data after router.refresh() (e.g. Cambridge import).
+  // RSC props keep their identity between refreshes, so local edits/deletes
+  // aren't clobbered by ordinary re-renders.
+  const [syncedCards, setSyncedCards] = useState(initialCards);
+  if (initialCards !== syncedCards) {
+    setSyncedCards(initialCards);
+    setCards(initialCards);
+  }
   const [query, setQuery] = useState("");
   // Multi-select: empty Set means "all levels". Toggling a level chip
   // adds/removes that level; the "Alle" chip clears the set.

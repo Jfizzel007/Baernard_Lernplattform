@@ -80,21 +80,28 @@ export function PronunciationBadge({
       }
 
       // 1) Prefer the native sample from dictionaryapi.dev — fetch once, cache the blob.
+      // Own try/catch: a failed fetch (network, CSP) or unplayable file must
+      // fall through to TTS, not hit the outer catch with nothing played.
       if (result.audioUrl) {
-        if (!nativeBlobRef.current) {
-          const res = await fetch(result.audioUrl);
-          if (res.ok) {
-            const blob = await res.blob();
-            nativeBlobRef.current = URL.createObjectURL(blob);
+        try {
+          if (!nativeBlobRef.current) {
+            const res = await fetch(result.audioUrl);
+            if (res.ok) {
+              const blob = await res.blob();
+              nativeBlobRef.current = URL.createObjectURL(blob);
+            }
           }
-        }
-        if (nativeBlobRef.current) {
-          await playAudio(nativeBlobRef.current);
-          return;
+          if (nativeBlobRef.current && (await playAudio(nativeBlobRef.current))) {
+            return;
+          }
+        } catch {
+          /* fall through to TTS */
         }
       }
 
       // 2) Fall back to OpenAI TTS, keyed by voice so accent changes invalidate the cache.
+      // Synthesized at 1× — the user's speed is applied via playbackRate at play
+      // time, so a speed change needs no re-fetch and is never applied twice.
       const ttsKey = `${ttsVoice}::${ttsAccent ?? "us"}`;
       let ttsUrl = ttsBlobsRef.current.get(ttsKey);
       if (!ttsUrl) {
@@ -104,7 +111,7 @@ export function PronunciationBadge({
           body: JSON.stringify({
             text: normalized,
             voice: ttsVoice,
-            speed: ttsSpeed,
+            speed: 1,
             accent: ttsAccent,
           }),
         });
@@ -113,7 +120,7 @@ export function PronunciationBadge({
         ttsUrl = URL.createObjectURL(blob);
         ttsBlobsRef.current.set(ttsKey, ttsUrl);
       }
-      await playAudio(ttsUrl);
+      await playAudio(ttsUrl, ttsSpeed);
     } catch {
       /* swallow — UI shows no error state for a hint */
     } finally {
@@ -155,11 +162,14 @@ export function PronunciationBadge({
   );
 }
 
-function playAudio(src: string): Promise<void> {
+/** Resolves `true` when the clip played to the end, `false` if it failed. */
+function playAudio(src: string, rate = 1): Promise<boolean> {
   return new Promise((resolve) => {
     const audio = new Audio(src);
-    audio.onended = () => resolve();
-    audio.onerror = () => resolve();
-    void audio.play().catch(() => resolve());
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
+    audio.onended = () => resolve(true);
+    audio.onerror = () => resolve(false);
+    void audio.play().catch(() => resolve(false));
   });
 }

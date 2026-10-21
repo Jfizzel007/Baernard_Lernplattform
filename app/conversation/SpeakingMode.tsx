@@ -16,7 +16,8 @@ interface Props {
   open: boolean;
   onClose: () => void;
   messages: ChatMessageView[];
-  send: (text: string) => Promise<void>;
+  /** Resolves false when the chat request failed (no reply will arrive). */
+  send: (text: string) => Promise<boolean>;
   pending: boolean;
 }
 
@@ -60,6 +61,9 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
   // timer firing together) from both acquiring the mic before either has
   // assigned recorderRef.
   const startingRef = useRef(false);
+  // True when the last send() from this modal failed. A mid-stream error
+  // leaves a partial (non-pending) reply behind; autoplay must not read it.
+  const sendFailedRef = useRef(false);
 
   const cleanupAudioGraph = useCallback(() => {
     if (rafRef.current !== null) {
@@ -76,9 +80,22 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
     setLevel(0);
   }, []);
 
-  // Hard reset on close / unmount so the mic LED in the OS goes off.
+  // Throws away a live recording. onstop is detached first: stopping the
+  // recorder (or its tracks) fires it, which would still transcribe + send
+  // the half-sentence (paid). Clearing the ref lets startRecording() run
+  // again on reopen instead of bailing on a stale recorder.
+  const discardRecorder = useCallback(() => {
+    const recorder = recorderRef.current;
+    if (!recorder) return;
+    recorder.onstop = null;
+    if (recorder.state !== "inactive") recorder.stop();
+    recorderRef.current = null;
+  }, []);
+
+  // Hard reset on close so the mic LED in the OS goes off.
   useEffect(() => {
     if (!open) {
+      discardRecorder();
       cleanupAudioGraph();
       currentAudioRef.current?.pause();
       currentAudioRef.current = null;
@@ -86,7 +103,22 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
       setMicState("idle");
       lastSpokenKeyRef.current = "";
     }
-  }, [open, cleanupAudioGraph]);
+  }, [open, discardRecorder, cleanupAudioGraph]);
+
+  // Same teardown on unmount (e.g. browser Back with the modal open) — the
+  // close branch above never runs then, so mic, AudioContext + rAF loop and
+  // TTS kept going. openRef=false makes a pending re-arm timer or
+  // getUserMedia continuation bail too.
+  useEffect(() => {
+    return () => {
+      openRef.current = false;
+      shouldRearmRef.current = false;
+      discardRecorder();
+      cleanupAudioGraph();
+      currentAudioRef.current?.pause();
+      currentAudioRef.current = null;
+    };
+  }, [discardRecorder, cleanupAudioGraph]);
 
   // When the modal opens we mark whatever assistant message already exists
   // as "already spoken" so the autoplay effect below doesn't re-narrate it
@@ -123,6 +155,8 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
     const key = replyKey(messages);
     if (lastSpokenKeyRef.current === key) return;
     lastSpokenKeyRef.current = key;
+    // Partial reply of a failed send: mark as spoken, don't play it.
+    if (sendFailedRef.current) return;
     shouldRearmRef.current = autoListen;
     void playReply(last.content);
   }, [open, pending, messages, autoListen]);
@@ -258,6 +292,9 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
         throw new Error(j.error ?? "Transcription failed");
       }
       const { text } = (await res.json()) as { text: string };
+      // Modal closed while transcribing → closing cancels the turn. Setting
+      // "thinking" now would leave the mic stuck there on reopen.
+      if (!openRef.current) return;
       if (!text) {
         toast({
           title: t.conversation.mic.noSpeech,
@@ -267,8 +304,16 @@ export function SpeakingMode({ open, onClose, messages, send, pending }: Props) 
         return;
       }
       setMicState("thinking");
-      await send(text);
+      sendFailedRef.current = false;
+      const ok = await send(text);
+      // Set before React renders the pending=false update, so the autoplay
+      // effect already sees it when it runs for the partial reply.
+      sendFailedRef.current = !ok;
       // playReply is triggered by the messages effect above once streaming finishes.
+      // On failure send() already surfaced the error and dropped the
+      // placeholder, so that effect never fires — leave "thinking" ourselves
+      // or the mic stays disabled for good.
+      if (!ok) setMicState((s) => (s === "thinking" ? "idle" : s));
     } catch (err) {
       toast({
         variant: "error",

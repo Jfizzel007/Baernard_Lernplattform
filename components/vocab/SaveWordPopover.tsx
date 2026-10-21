@@ -24,7 +24,8 @@ export function SaveWordPopover({ sentence, level, children }: SaveWordPopoverPr
 
   const handleSave = async () => {
     const w = word.trim();
-    if (!w) return;
+    // Enter bypasses the disabled Save button — don't fire a second extract.
+    if (!w || saving) return;
     setSaving(true);
     try {
       const res = await fetch("/api/vocab/extract", {

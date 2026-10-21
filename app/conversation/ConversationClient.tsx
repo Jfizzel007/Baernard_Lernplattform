@@ -75,6 +75,27 @@ export default function ConversationClient() {
       currentChatAudioRef.current = null;
     }
   }, [speakingModeOpen]);
+  // Bumped whenever the user leaves the current thread (sidebar switch, new
+  // chat, unmount). send() snapshots it and ignores the rest of its stream
+  // once it moved, so a reply still streaming for conversation A can't
+  // overwrite B's last assistant message / corrections or yank the view
+  // back to A. The stream is still drained so the server persists A's turn.
+  const conversationEpochRef = useRef(0);
+  const leaveThread = () => {
+    conversationEpochRef.current += 1;
+  };
+  // False after unmount so a TTS fetch still in flight doesn't start playing
+  // on whatever page the user navigated to.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      conversationEpochRef.current += 1;
+      currentChatAudioRef.current?.pause();
+      currentChatAudioRef.current = null;
+    };
+  }, []);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoScrollRef = useRef(true);
@@ -151,6 +172,7 @@ export default function ConversationClient() {
   }, [activeId]);
 
   const handleStartTopic = (t: string | null) => {
+    leaveThread();
     setTopic(t);
     setPickerOpen(false);
     setActiveId(null);
@@ -158,6 +180,7 @@ export default function ConversationClient() {
   };
 
   const handleNew = () => {
+    leaveThread();
     setActiveId(null);
     setMessages([]);
     setTopic(null);
@@ -165,7 +188,11 @@ export default function ConversationClient() {
     setError(null);
   };
 
-  const send = async (text: string) => {
+  // Resolves true once the reply finished, false on error (SpeakingMode uses
+  // this to leave its "thinking" state).
+  const send = async (text: string): Promise<boolean> => {
+    const epoch = conversationEpochRef.current;
+    const isCurrent = () => conversationEpochRef.current === epoch;
     setError(null);
     lastUserMessageRef.current = text;
 
@@ -229,6 +256,7 @@ export default function ConversationClient() {
           } else if (event === "delta") {
             const p = payload as { text: string };
             assistantText += p.text;
+            if (!isCurrent()) continue;
             setMessages((prev) => {
               const next = [...prev];
               const last = next[next.length - 1];
@@ -246,6 +274,7 @@ export default function ConversationClient() {
             corrections = p.corrections;
             // make sure final text matches what server persisted
             assistantText = p.reply;
+            if (!isCurrent()) continue;
             setMessages((prev) => {
               const next = [...prev];
               // patch last assistant message
@@ -271,17 +300,20 @@ export default function ConversationClient() {
         }
       }
 
-      if (conversationIdLocal && conversationIdLocal !== activeId) {
+      if (isCurrent() && conversationIdLocal && conversationIdLocal !== activeId) {
         setActiveId(conversationIdLocal);
       }
       setRefreshKey((k) => k + 1);
 
-      if (ttsEnabledRef.current && assistantText && !speakingModeOpenRef.current) {
+      if (isCurrent() && ttsEnabledRef.current && assistantText && !speakingModeOpenRef.current) {
         playTts(assistantText).catch(() => {
           /* swallow */
         });
       }
+      return true;
     } catch (err) {
+      // Stream of a thread the user already left — nothing to show in this one.
+      if (!isCurrent()) return false;
       const raw = err instanceof Error ? err.message : String(err);
       // Map BYOK-missing error codes to friendly i18n strings so the user
       // sees "Anthropic-Schlüssel fehlt" instead of "missing_anthropic_key".
@@ -298,6 +330,7 @@ export default function ConversationClient() {
         if (trimmed.length && trimmed[trimmed.length - 1].pending) trimmed.pop();
         return trimmed;
       });
+      return false;
     } finally {
       setPending(false);
     }
@@ -332,6 +365,10 @@ export default function ConversationClient() {
           }
         }
       }
+      if (!mountedRef.current) return;
+      // Stop whatever is still playing (autoplay or an earlier speaker click)
+      // — otherwise two voices overlap.
+      currentChatAudioRef.current?.pause();
       const audio = new Audio(url);
       // Track so we can hard-stop on speaking-mode open. onended clears the ref
       // automatically so a finished playback doesn't get re-paused later.
@@ -351,8 +388,15 @@ export default function ConversationClient() {
 
   const retry = () => {
     if (lastUserMessageRef.current) {
-      // remove the last user message we added (it'll be re-added by send())
-      setMessages((prev) => prev.slice(0, -1));
+      // Remove the failed turn (it'll be re-added by send()): a partial reply
+      // from a mid-stream error is not `pending`, so it survived the catch —
+      // drop it AND the user message before it, else the user bubble doubles.
+      setMessages((prev) => {
+        const next = [...prev];
+        if (next.length && next[next.length - 1].role === "assistant") next.pop();
+        if (next.length && next[next.length - 1].role === "user") next.pop();
+        return next;
+      });
       void send(lastUserMessageRef.current);
     }
   };
@@ -371,6 +415,7 @@ export default function ConversationClient() {
         <ConversationSidebar
           activeId={activeId}
           onSelect={(id) => {
+            if (id !== activeId) leaveThread();
             setActiveId(id);
             setError(null);
           }}

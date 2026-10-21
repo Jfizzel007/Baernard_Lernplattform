@@ -80,7 +80,8 @@ export function DailyGoalsSidebar() {
     fetch("/api/stats/daily?days=1")
       .then((r) => r.json())
       .then((d) => {
-        const today = (d.days as Array<{ reviews: number }> | undefined)?.[0];
+        // Buckets are oldest-first; the last one is today.
+        const today = (d.days as Array<{ reviews: number }> | undefined)?.at(-1);
         if (typeof today?.reviews === "number") {
           // Take the higher of server and local counter. Reviews tracked
           // client-side during the session should never disappear on refresh

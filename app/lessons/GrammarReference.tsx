@@ -86,12 +86,19 @@ export function GrammarReference({ onBack, onDrill }: Props) {
     });
   }, [levelFilter, query, labels]);
 
+  // Every drill entry point bumps the counter so the skill-tree mastery
+  // tint reflects drills started from the topic detail page too.
+  const startDrill = (topicId: string) => {
+    bumpTopicDrill(topicId);
+    onDrill?.(topicId);
+  };
+
   if (openTopic) {
     return (
       <GrammarTopicDetail
         topic={openTopic}
         onBack={() => setOpenTopic(null)}
-        onDrill={onDrill}
+        onDrill={onDrill ? startDrill : undefined}
         labels={labels}
       />
     );
@@ -170,10 +177,7 @@ export function GrammarReference({ onBack, onDrill }: Props) {
           language={language}
           labels={labels}
           onOpen={(topic) => setOpenTopic(topic)}
-          onDrill={(topicId) => {
-            bumpTopicDrill(topicId);
-            onDrill?.(topicId);
-          }}
+          onDrill={startDrill}
         />
       ) : filtered.length === 0 ? (
         <p className="rounded-md border bg-muted/20 p-6 text-center text-sm text-muted-foreground">

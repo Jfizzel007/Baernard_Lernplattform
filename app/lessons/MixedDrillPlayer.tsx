@@ -101,13 +101,15 @@ export function MixedDrillPlayer({ level, onBack }: Props) {
 
   // Seed vocab cards once.
   useEffect(() => {
-    fetch("/api/vocab")
-      .then((r) => r.json())
-      .then((d) => {
-        const all = (d.cards as VocabCard[]) ?? [];
-        const matching = all.filter((c) => c.cefrLevel === level);
-        setVocabCards(matching.length >= 5 ? matching : all);
-      })
+    const fetchCards = (query: string) =>
+      fetch(`/api/vocab${query}`)
+        .then((r) => r.json())
+        .then((d) => (d.cards as VocabCard[]) ?? []);
+    // Filter server-side: the unfiltered list is capped at the earliest-due
+    // 200, which for most decks are all A1. Fall back to any level if thin.
+    fetchCards(`?level=${level}`)
+      .then((matching) => (matching.length >= 5 ? matching : fetchCards("")))
+      .then(setVocabCards)
       .catch(() => setVocabCards([]));
   }, [level]);
 
