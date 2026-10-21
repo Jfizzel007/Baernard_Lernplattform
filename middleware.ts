@@ -1,6 +1,17 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { SECURITY_HEADERS, buildCsp, createNonce } from "@/lib/security/headers";
+import { SUPABASE_COOKIE_OPTIONS } from "@/lib/supabase/cookieOptions";
+
+/**
+ * Routes reachable without a session:
+ *   - `/` renders the marketing landing page for anonymous visitors (the
+ *     page itself decides between landing and dashboard);
+ *   - Impressum + Datenschutz must be "ständig verfügbar" (§ 5 DDG, DSGVO);
+ *   - the PWA manifest is fetched by the browser WITHOUT cookies, so gating
+ *     it served the login page instead and broke "install as app".
+ */
+const PUBLIC_PATHS = new Set(["/", "/impressum", "/datenschutz", "/manifest.webmanifest"]);
 
 /** Stamp the standard security headers + this request's CSP onto a redirect
  *  response that short-circuits routing (next.config's headers() never
@@ -59,6 +70,7 @@ export async function middleware(req: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: SUPABASE_COOKIE_OPTIONS,
       cookies: {
         getAll() {
           return req.cookies.getAll();
@@ -84,17 +96,8 @@ export async function middleware(req: NextRequest) {
 
   const url = req.nextUrl;
   const isAuthRoute = url.pathname.startsWith("/auth");
-  // The root `/` is public — it renders a marketing landing page for
-  // anonymous visitors. The page component itself decides whether to show
-  // landing or the signed-in dashboard.
-  const isPublicRoot = url.pathname === "/";
-  // Impressum + Datenschutzerklärung must stay reachable for everyone —
-  // § 5 TMG/DDG demands "ständig verfügbar", and the DSGVO requires a
-  // privacy policy be reachable from any context including pre-signup.
-  const isLegalRoute =
-    url.pathname === "/impressum" || url.pathname === "/datenschutz";
 
-  if (!user && !isAuthRoute && !isPublicRoot && !isLegalRoute) {
+  if (!user && !isAuthRoute && !PUBLIC_PATHS.has(url.pathname)) {
     const loginUrl = new URL("/auth/login", req.url);
     // Remember where the user wanted to go so we can bounce back after login.
     loginUrl.searchParams.set("next", url.pathname);
