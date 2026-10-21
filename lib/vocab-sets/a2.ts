@@ -49,7 +49,7 @@ const opinions: CuratedWord[] = [
   { word: "important", translation: "wichtig", definition: "having great value or meaning", exampleSentence: "It is important to be on time." },
   { word: "easy", translation: "einfach", definition: "not difficult", exampleSentence: "The test was easy." },
   { word: "difficult", translation: "schwierig", definition: "not easy; hard", exampleSentence: "Learning a new language is difficult." },
-  { word: "favorite", translation: "Lieblings...", definition: "the one you like best", exampleSentence: "Pizza is my favorite food." },
+  { word: "favourite", translation: "Lieblings...", definition: "the one you like best", exampleSentence: "Pizza is my favourite food." },
 ];
 
 const grammarUseful: CuratedWord[] = [

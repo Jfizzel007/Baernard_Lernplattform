@@ -10,7 +10,7 @@ const academic: CuratedWord[] = [
   { word: "to derive", translation: "ableiten / stammen", definition: "to come or develop from something", exampleSentence: "Many English words derive from Latin." },
   { word: "to undermine", translation: "untergraben", definition: "to weaken something gradually", exampleSentence: "His comments undermined her authority." },
   { word: "to substantiate", translation: "untermauern / belegen", definition: "to provide evidence to support a claim", exampleSentence: "Can you substantiate your accusations?" },
-  { word: "to scrutinize", translation: "genau prüfen", definition: "to examine carefully and critically", exampleSentence: "The committee scrutinized every line of the budget." },
+  { word: "to scrutinise", translation: "genau prüfen", definition: "to examine carefully and critically", exampleSentence: "The committee scrutinised every line of the budget." },
   { word: "preliminary", translation: "vorläufig / Vor-", definition: "happening before the main part", exampleSentence: "These are only preliminary findings." },
   { word: "subsequent", translation: "darauffolgend", definition: "happening or coming after something else", exampleSentence: "Subsequent studies confirmed the result." },
   { word: "underlying", translation: "zugrunde liegend", definition: "existing as a hidden or basic cause", exampleSentence: "We need to address the underlying issues." },
@@ -85,7 +85,7 @@ const literatureArt: CuratedWord[] = [
   { word: "genre", translation: "Genre", definition: "a category of art or writing", exampleSentence: "Magical realism is her favourite genre." },
   { word: "to portray", translation: "darstellen / porträtieren", definition: "to represent in art or writing", exampleSentence: "The novel portrays rural life vividly." },
   { word: "depiction", translation: "Darstellung", definition: "a description or representation", exampleSentence: "The depiction of war is unflinching." },
-  { word: "satire", translation: "Satire", definition: "humour used to criticize", exampleSentence: "His writing is full of biting satire." },
+  { word: "satire", translation: "Satire", definition: "humour used to criticise", exampleSentence: "His writing is full of biting satire." },
 ];
 
 const negotiation: CuratedWord[] = [
@@ -102,7 +102,6 @@ const review: CuratedWord[] = [
   { word: "merit", translation: "Verdienst / Vorzug", definition: "the quality of being good or worthy", exampleSentence: "The plan has considerable merit." },
   { word: "shortcoming", translation: "Mangel / Schwäche", definition: "a weakness or flaw", exampleSentence: "Despite its shortcomings, the book is enjoyable." },
   { word: "to commend", translation: "loben / empfehlen", definition: "to praise formally", exampleSentence: "I commend the team's hard work." },
-  { word: "compelling", translation: "überzeugend / fesselnd", definition: "very persuasive or interesting", exampleSentence: "Her case for change is compelling." },
   { word: "lacklustre", translation: "glanzlos / mittelmäßig", definition: "lacking energy or excitement", exampleSentence: "The performance was lacklustre." },
 ];
 

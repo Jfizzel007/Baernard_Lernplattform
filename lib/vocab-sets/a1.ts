@@ -78,7 +78,7 @@ const weekdays: CuratedWord[] = [
   { word: "Tuesday", translation: "Dienstag", definition: "the day after Monday", exampleSentence: "I have English class on Tuesday." },
   { word: "Wednesday", translation: "Mittwoch", definition: "the middle day of the work week", exampleSentence: "Wednesday is in the middle of the week." },
   { word: "Thursday", translation: "Donnerstag", definition: "the day after Wednesday", exampleSentence: "We meet on Thursday." },
-  { word: "Friday", translation: "Freitag", definition: "the last day of the work week", exampleSentence: "Friday is my favorite day." },
+  { word: "Friday", translation: "Freitag", definition: "the last day of the work week", exampleSentence: "Friday is my favourite day." },
   { word: "Saturday", translation: "Samstag", definition: "the first day of the weekend", exampleSentence: "We go shopping on Saturday." },
   { word: "Sunday", translation: "Sonntag", definition: "the second day of the weekend", exampleSentence: "I rest on Sunday." },
 ];
@@ -146,19 +146,19 @@ const hobbies: CuratedWord[] = [
 ];
 
 const colors: CuratedWord[] = [
-  { word: "red", translation: "rot", definition: "the color of blood", exampleSentence: "My car is red." },
-  { word: "blue", translation: "blau", definition: "the color of the sky", exampleSentence: "The sky is blue today." },
-  { word: "green", translation: "grün", definition: "the color of grass", exampleSentence: "The trees are green." },
-  { word: "yellow", translation: "gelb", definition: "the color of the sun", exampleSentence: "Bananas are yellow." },
-  { word: "black", translation: "schwarz", definition: "the color of night", exampleSentence: "She has black hair." },
-  { word: "white", translation: "weiß", definition: "the color of snow", exampleSentence: "The walls are white." },
+  { word: "red", translation: "rot", definition: "the colour of blood", exampleSentence: "My car is red." },
+  { word: "blue", translation: "blau", definition: "the colour of the sky", exampleSentence: "The sky is blue today." },
+  { word: "green", translation: "grün", definition: "the colour of grass", exampleSentence: "The trees are green." },
+  { word: "yellow", translation: "gelb", definition: "the colour of the sun", exampleSentence: "Bananas are yellow." },
+  { word: "black", translation: "schwarz", definition: "the colour of night", exampleSentence: "She has black hair." },
+  { word: "white", translation: "weiß", definition: "the colour of snow", exampleSentence: "The walls are white." },
 ];
 
 const verbs: CuratedWord[] = [
   { word: "to be", translation: "sein", definition: "to exist; used to describe", exampleSentence: "I am happy today." },
   { word: "to have", translation: "haben", definition: "to own or possess", exampleSentence: "I have two brothers." },
   { word: "to go", translation: "gehen", definition: "to move from one place to another", exampleSentence: "I go to work every day." },
-  { word: "to come", translation: "kommen", definition: "to move toward someone", exampleSentence: "Please come here." },
+  { word: "to come", translation: "kommen", definition: "to move towards someone", exampleSentence: "Please come here." },
   { word: "to eat", translation: "essen", definition: "to put food in your mouth", exampleSentence: "We eat dinner at seven." },
   { word: "to drink", translation: "trinken", definition: "to take liquid into your body", exampleSentence: "I drink tea every morning." },
   { word: "to like", translation: "mögen", definition: "to find something pleasant", exampleSentence: "I like music." },
@@ -225,7 +225,7 @@ export const A1_SET: CuratedSet = {
   title: { de: "A1 Grundwortschatz", en: "A1 starter pack" },
   description: {
     de: "Über 140 Kernwörter — Begrüßungen, Familie, Essen, Zahlen 1–100, Wochentage, Monate, Uhrzeit, Farben, Basis-Verben, Wetter, Körper, Kleidung, Räume, Wegbeschreibung, Einkaufen, Hobbys, Alltag (Cambridge YLE Flyers + EVP).",
-    en: "140+ core words — greetings, family, food, numbers 1–100, weekdays, months, clock time, colors, verbs, weather, body, clothes, rooms, directions, shopping, hobbies, everyday life (Cambridge YLE Flyers + EVP).",
+    en: "140+ core words — greetings, family, food, numbers 1–100, weekdays, months, clock time, colours, verbs, weather, body, clothes, rooms, directions, shopping, hobbies, everyday life (Cambridge YLE Flyers + EVP).",
   },
   words: [
     ...greetings,
