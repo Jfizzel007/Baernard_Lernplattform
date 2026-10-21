@@ -1,5 +1,5 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { prisma } from "@/lib/db/client";
+import { deleteUserData } from "@/lib/db/deleteUserData";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 
 export const runtime = "nodejs";
@@ -12,8 +12,8 @@ export const maxDuration = 60;
  * Hard-delete the signed-in user's account.
  *
  * Two systems hold user data:
- *   1. Our Postgres (via Prisma) — User row + cascaded VocabCard,
- *      ReviewLog, Exercise, ApiKey, etc.
+ *   1. Our Postgres (via Prisma) — User row + everything hanging off it
+ *      (see lib/db/deleteUserData.ts for what cascades and what doesn't).
  *   2. Supabase Auth — the auth.users row that holds email + password
  *      hash. Lives in a separate Supabase-managed schema, requires the
  *      service role key to delete.
@@ -43,9 +43,9 @@ export async function POST() {
       );
     }
 
-    // 1. Wipe Prisma data. Cascade rules in schema.prisma handle the
-    //    child rows (VocabCard, ReviewLog, ApiKey, Exercise, …).
-    await prisma.user.delete({ where: { id: user.id } });
+    // 1. Wipe Prisma data (one transaction; Exercise/LevelTest don't
+    //    cascade from User, deleteUserData removes them explicitly).
+    await deleteUserData(user.id);
 
     // 2. Wipe Supabase Auth row. The admin client uses the service-role
     //    key, which bypasses RLS — confined to this server-only route.
