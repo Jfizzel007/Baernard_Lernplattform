@@ -1,5 +1,11 @@
 import { NextRequest } from "next/server";
-import { getOpenAIClient, TTS_MODEL, TTS_VOICE } from "@/lib/ai/openai";
+import {
+  getOpenAIClient,
+  TTS_INSTRUCTED_MODEL,
+  TTS_MODEL,
+  TTS_VOICE,
+} from "@/lib/ai/openai";
+import { UK_ACCENT_INSTRUCTIONS } from "@/lib/ai/prompts/ttsPrompts";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
@@ -17,22 +23,8 @@ interface TTSBody {
   voice?: string;
   /** Playback speed in 0.5–1.5 range. Default 1.0. */
   speed?: number;
-  /** Accent hint baked into the prompt: "uk" | "us". Default "us" (OpenAI's natural bias). */
+  /** "uk" | "us". Default "us" (OpenAI's natural bias). */
   accent?: "uk" | "us";
-}
-
-/**
- * The standard `tts-1` family doesn't expose accent control, so we steer it
- * by prefixing a one-line speaking instruction. The model honours these for
- * delivery cues — voice timbre stays the same but cadence/pronunciation
- * shifts toward the requested accent. Keeps the route on a stable model
- * without paying gpt-4o-mini-tts pricing.
- */
-function applyAccent(text: string, accent?: "uk" | "us"): string {
-  if (accent === "uk") {
-    return `[Speak with a clear British English (Received Pronunciation) accent.] ${text}`;
-  }
-  return text; // "us" / undefined → leave OpenAI's default General American.
 }
 
 export async function POST(req: NextRequest) {
@@ -76,12 +68,17 @@ export async function POST(req: NextRequest) {
 
   try {
     const openai = getOpenAIClient({ apiKey: openaiKey });
+    // tts-1 reads its input verbatim, so an accent hint prepended to the text
+    // would be spoken aloud. The British accent runs on the instruction-
+    // capable model instead; the default US voice stays on tts-1.
+    const uk = body.accent === "uk";
     const speech = await openai.audio.speech.create({
-      model: TTS_MODEL,
+      model: uk ? TTS_INSTRUCTED_MODEL : TTS_MODEL,
       voice,
-      input: applyAccent(text, body.accent),
+      input: text,
       response_format: "mp3",
       speed,
+      ...(uk ? { instructions: UK_ACCENT_INSTRUCTIONS } : {}),
     });
     const arrayBuffer = await speech.arrayBuffer();
     return new Response(arrayBuffer, {

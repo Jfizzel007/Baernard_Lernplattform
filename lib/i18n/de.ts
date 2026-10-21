@@ -305,6 +305,7 @@ const de = {
     signupHeadline: "Erstelle deinen Bärnard-Account.",
     signupSubmit: "Konto erstellen",
     signupFailed: "Registrierung fehlgeschlagen",
+    signupInviteOnly: "Neue Konten gibt es nur auf Einladung. Frag den Betreiber nach einer Einladung.",
     signupConfirmTitle: "Fast geschafft!",
     signupConfirmBody: "Wir haben dir eine Bestätigungs-Mail geschickt. Klick den Link, dann bist du drin.",
     alreadyAccount: "Schon ein Konto?",

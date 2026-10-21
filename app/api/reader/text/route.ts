@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
+import { isCefrLevel } from "@/lib/cefr";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,8 +54,8 @@ export async function POST(req: NextRequest) {
   } catch {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  const title = body.title?.trim();
-  const content = body.content?.trim();
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const content = typeof body.content === "string" ? body.content.trim() : "";
   if (!title || !content) {
     return Response.json({ error: "title and content are required" }, { status: 400 });
   }
@@ -63,13 +65,22 @@ export async function POST(req: NextRequest) {
       { status: 413 }
     );
   }
+  if (exceeds(title, LIMITS.conversationTitle)) return tooLong("title", LIMITS.conversationTitle);
+  if (exceeds(body.source, LIMITS.vocabField)) return tooLong("source", LIMITS.vocabField);
+  const existingCount = await prisma.savedText.count({ where: { userId: user.id } });
+  if (existingCount >= LIMITS.savedTextsPerUser) {
+    return Response.json(
+      { error: "text_limit_reached", limit: LIMITS.savedTextsPerUser },
+      { status: 409 }
+    );
+  }
   const row = await prisma.savedText.create({
     data: {
       userId: user.id,
       title,
       content,
-      source: body.source?.trim() || null,
-      cefrLevel: body.cefrLevel?.trim() || null,
+      source: typeof body.source === "string" ? body.source.trim() || null : null,
+      cefrLevel: isCefrLevel(body.cefrLevel) ? body.cefrLevel : null,
     },
     select: { id: true },
   });

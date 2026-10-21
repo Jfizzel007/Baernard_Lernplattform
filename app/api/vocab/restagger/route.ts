@@ -5,6 +5,9 @@ import { staggerDueDates, DAILY_NEW_CARD_LIMIT } from "@/lib/srs/dailyLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// A full B1 set is ~3,400 new cards; give the batched update headroom on a
+// cold start (Vercel's default is 10s).
+export const maxDuration = 60;
 
 interface RestaggerBody {
   dailyLimit?: number;
@@ -34,6 +37,7 @@ export async function POST(req: NextRequest) {
       reviewLogs: { none: {} },
     },
     orderBy: { createdAt: "asc" },
+    select: { id: true },
   });
 
   if (newCards.length === 0) {
@@ -42,14 +46,22 @@ export async function POST(req: NextRequest) {
 
   const due = staggerDueDates(newCards.length, new Date(), perDay);
 
-  await prisma.$transaction(
-    newCards.map((c, i) =>
-      prisma.vocabCard.update({
-        where: { id: c.id },
+  // One updateMany per day (≤ perDay cards each) instead of one UPDATE per
+  // card — thousands of single-row round trips blew the function timeout.
+  // Cards of the same day share that day's first due timestamp.
+  const updates = [];
+  for (let i = 0; i < newCards.length; i += perDay) {
+    updates.push(
+      prisma.vocabCard.updateMany({
+        where: {
+          userId: user.id,
+          id: { in: newCards.slice(i, i + perDay).map((c) => c.id) },
+        },
         data: { nextReviewAt: due[i] },
       })
-    )
-  );
+    );
+  }
+  await prisma.$transaction(updates);
 
   return Response.json({
     updated: newCards.length,

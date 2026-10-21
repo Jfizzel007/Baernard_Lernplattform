@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { AppChrome } from "@/components/shared/AppChrome";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -77,11 +78,20 @@ export default async function RootLayout({
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  // Per-request CSP nonce minted by middleware.ts — without it the strict
+  // script-src would block this inline no-flash theme script.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
     <html lang="de" data-theme="cyberpunk" className="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_THEME }} />
+        <script
+          nonce={nonce}
+          // Browsers blank the nonce attribute after load, so the client-side
+          // value never matches the server one.
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: NO_FLASH_THEME }}
+        />
       </head>
       <body className="min-h-screen bg-background font-sans">
         <ToastProvider>

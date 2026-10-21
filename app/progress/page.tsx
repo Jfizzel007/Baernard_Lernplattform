@@ -1,15 +1,10 @@
 import { prisma } from "@/lib/db/client";
 import { requireUser } from "@/lib/auth/requireUser";
 import { redirect } from "next/navigation";
+import { startOfDay } from "@/lib/time";
 import { ProgressContent, type ProgressStats } from "./ProgressContent";
 
 export const dynamic = "force-dynamic";
-
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
 
 export default async function ProgressPage() {
   const user = await requireUser();
@@ -24,7 +19,7 @@ export default async function ProgressPage() {
       }),
       prisma.reviewLog.count({
         where: {
-          reviewedAt: { gte: startOfToday() },
+          reviewedAt: { gte: startOfDay() },
           wasShortcut: false,
           card: { userId: user.id },
         },

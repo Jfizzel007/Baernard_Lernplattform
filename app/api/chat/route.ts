@@ -11,6 +11,8 @@ import {
   parseAssistantOutput,
 } from "@/lib/ai/prompts/correctionInstructions";
 import { isCefrLevel } from "@/lib/cefr";
+import { CHAT_HISTORY_LIMIT, recentTurns } from "@/lib/ai/chatHistory";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,11 +35,18 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  if (!body.message?.trim()) {
+  if (typeof body.message !== "string" || !body.message.trim()) {
     return new Response(JSON.stringify({ error: "Empty message" }), {
       status: 400,
       headers: { "content-type": "application/json" },
     });
+  }
+
+  if (exceeds(body.message, LIMITS.chatMessage)) {
+    return tooLong("message", LIMITS.chatMessage);
+  }
+  if (exceeds(body.topic, LIMITS.conversationTopic)) {
+    return tooLong("topic", LIMITS.conversationTopic);
   }
 
   if (!isCefrLevel(body.level)) {
@@ -52,12 +61,25 @@ export async function POST(req: NextRequest) {
   const limited = rateLimit(user.id);
   if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
 
+  // Resolve the key before touching the DB — otherwise every send without a
+  // key would leave an empty conversation behind in the sidebar.
+  const anthropicKey = await getUserKey(user, "anthropic");
+  if (!anthropicKey) return missingKeyResponse("anthropic");
+
   let conversation;
   if (body.conversationId) {
     conversation = await prisma.conversation.findFirst({
       where: { id: body.conversationId, userId: user.id },
       include: {
-        messages: { orderBy: { createdAt: "asc" }, take: 30 },
+        // Newest first so the take keeps the RECENT turns; recentTurns()
+        // flips them back into chronological order below.
+        // role asc breaks createdAt ties (older rows stored both turns of a
+        // round with the same timestamp) so the assistant reply sorts first
+        // here and lands after its user turn once reversed.
+        messages: {
+          orderBy: [{ createdAt: "desc" }, { role: "asc" }],
+          take: CHAT_HISTORY_LIMIT,
+        },
       },
     });
     if (!conversation) {
@@ -84,7 +106,7 @@ export async function POST(req: NextRequest) {
   // history and the streak/stats pipeline.
   const userMessageId = randomUUID();
 
-  const history = conversation.messages.map((m) => ({
+  const history = recentTurns(conversation.messages).map((m) => ({
     role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
     content: m.content,
   }));
@@ -100,8 +122,6 @@ export async function POST(req: NextRequest) {
     roleplay: isRoleplay ? (storedTopic ?? "").slice("roleplay:".length) : null,
   });
 
-  const anthropicKey = await getUserKey(user, "anthropic");
-  if (!anthropicKey) return missingKeyResponse("anthropic");
   const anthropic = getAnthropicClient({ apiKey: anthropicKey });
 
   const encoder = new TextEncoder();
@@ -171,10 +191,16 @@ export async function POST(req: NextRequest) {
         // Persist user turn + assistant turn + conversation bump in one atomic
         // write. If anything in the stream blew up, we'd have already entered
         // the catch block and nothing in here would run — the DB stays clean.
+        // Explicit, strictly increasing timestamps: both rows are written in
+        // one transaction, and a shared default now() would leave the order
+        // of the two turns undefined.
+        const userAt = new Date();
+        const assistantAt = new Date(userAt.getTime() + 1);
         await prisma.$transaction([
           prisma.message.create({
             data: {
               id: userMessageId,
+              createdAt: userAt,
               conversationId: conversation.id,
               role: "user",
               content: body.message,
@@ -188,6 +214,7 @@ export async function POST(req: NextRequest) {
               conversationId: conversation.id,
               role: "assistant",
               content: parsed.reply,
+              createdAt: assistantAt,
             },
           }),
           prisma.conversation.update({

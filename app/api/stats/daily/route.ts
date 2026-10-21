@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
+import { dayKey, shiftDayKey, startOfDayKey } from "@/lib/time";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,18 +12,19 @@ interface DailyPoint {
 }
 
 /**
- * Returns per-day aggregates over the last `days` days (default 30).
- * Used by the progress charts.
+ * Returns per-day aggregates over the last `days` days (default 30), oldest
+ * first, bucketed by German calendar day. Used by the progress charts and
+ * (with days=1) by the daily-goal sidebar.
  */
 export async function GET(req: Request) {
   const user = await requireUser();
   if (!user) return unauthorized();
   const url = new URL(req.url);
-  const days = Math.max(7, Math.min(180, parseInt(url.searchParams.get("days") ?? "30", 10)));
+  const requested = parseInt(url.searchParams.get("days") ?? "30", 10);
+  const days = Math.max(1, Math.min(180, Number.isFinite(requested) ? requested : 30));
 
-  const since = new Date();
-  since.setHours(0, 0, 0, 0);
-  since.setDate(since.getDate() - (days - 1));
+  const firstKey = shiftDayKey(dayKey(new Date()), -(days - 1));
+  const since = startOfDayKey(firstKey);
 
   const [reviews, cards] = await Promise.all([
     prisma.reviewLog.findMany({
@@ -41,19 +43,17 @@ export async function GET(req: Request) {
 
   const buckets = new Map<string, DailyPoint>();
   for (let i = 0; i < days; i++) {
-    const d = new Date(since);
-    d.setDate(d.getDate() + i);
-    const key = toDayKey(d);
+    const key = shiftDayKey(firstKey, i);
     buckets.set(key, { date: key, reviews: 0, newCards: 0 });
   }
 
   for (const r of reviews) {
-    const key = toDayKey(r.reviewedAt);
+    const key = dayKey(r.reviewedAt);
     const b = buckets.get(key);
     if (b) b.reviews++;
   }
   for (const c of cards) {
-    const key = toDayKey(c.createdAt);
+    const key = dayKey(c.createdAt);
     const b = buckets.get(key);
     if (b) b.newCards++;
   }
@@ -64,9 +64,3 @@ export async function GET(req: Request) {
   );
 }
 
-function toDayKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}

@@ -305,6 +305,7 @@ const en: Dictionary = {
     signupHeadline: "Create your Bärnard account.",
     signupSubmit: "Create account",
     signupFailed: "Sign up failed",
+    signupInviteOnly: "New accounts are invite-only. Ask the owner for an invitation.",
     signupConfirmTitle: "Almost there!",
     signupConfirmBody: "We sent you a confirmation email. Click the link to finish.",
     alreadyAccount: "Already have an account?",

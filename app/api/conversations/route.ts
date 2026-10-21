@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { isCefrLevel } from "@/lib/cefr";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,12 +19,16 @@ export async function GET(req: NextRequest) {
   const take = Number.isFinite(takeParam)
     ? Math.min(MAX_PAGE_SIZE, Math.max(1, takeParam))
     : DEFAULT_PAGE_SIZE;
-  const cursor = url.searchParams.get("cursor"); // ISO timestamp of the last seen updatedAt
+  const cursorParam = url.searchParams.get("cursor"); // ISO timestamp of the last seen updatedAt
+  const cursor = cursorParam ? new Date(cursorParam) : null;
+  if (cursor && Number.isNaN(cursor.getTime())) {
+    return Response.json({ error: "Invalid cursor" }, { status: 400 });
+  }
 
   const conversations = await prisma.conversation.findMany({
     where: {
       userId: user.id,
-      ...(cursor ? { updatedAt: { lt: new Date(cursor) } } : {}),
+      ...(cursor ? { updatedAt: { lt: cursor } } : {}),
     },
     orderBy: { updatedAt: "desc" },
     take,
@@ -59,13 +64,19 @@ export async function POST(req: NextRequest) {
     topic?: string;
     title?: string;
   };
+  if (exceeds(body.topic, LIMITS.conversationTopic)) {
+    return tooLong("topic", LIMITS.conversationTopic);
+  }
+  if (exceeds(body.title, LIMITS.conversationTitle)) {
+    return tooLong("title", LIMITS.conversationTitle);
+  }
   const level = body.level && isCefrLevel(body.level) ? body.level : user.cefrLevel;
   const conversation = await prisma.conversation.create({
     data: {
       userId: user.id,
       cefrLevel: level,
-      topic: body.topic ?? null,
-      title: body.title ?? null,
+      topic: typeof body.topic === "string" ? body.topic : null,
+      title: typeof body.title === "string" ? body.title : null,
     },
   });
   return Response.json({ conversation });

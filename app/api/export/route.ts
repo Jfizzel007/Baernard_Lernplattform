@@ -23,7 +23,7 @@ export async function GET() {
     prisma.reviewLog.findMany({ where: { card: { userId: user.id } } }),
     prisma.conversation.findMany({
       where: { userId: user.id },
-      include: { messages: { orderBy: { createdAt: "asc" } } },
+      include: { messages: { orderBy: [{ createdAt: "asc" }, { role: "desc" }] } },
     }),
     prisma.exercise.findMany({
       where: { userId: user.id },

@@ -36,33 +36,35 @@ export async function GET(req: Request) {
   const levelFilter =
     requestedLevels.length > 0 ? { cefrLevel: { in: requestedLevels } } : {};
 
-  // Pull cards. We also include not-yet-due new cards if `bonus` was requested,
-  // so the user can drain ahead of schedule for trivially known levels.
-  const dueFilter = bonus > 0
-    ? { userId: user.id, ...levelFilter }
-    : { userId: user.id, nextReviewAt: { lte: now }, ...levelFilter };
+  // Reviews and new cards are pulled separately: one shared oldest-first
+  // window would let a backlog of overdue new cards (several imported sets,
+  // a few weeks off) fill it completely and starve the real reviews.
+  //
+  // Only "real" reviews count — shortcut ("I already know this") clicks
+  // don't make a card a review card. A card skipped via the shortcut still
+  // counts as new; FSRS pushed its nextReviewAt out by ~4 days, so it only
+  // resurfaces for a real review later.
+  const studied = { reviewLogs: { some: { wasShortcut: false } } };
+  const unstudied = { reviewLogs: { none: { wasShortcut: false } } };
+  // `bonus` also pulls not-yet-due new cards so the user can drain ahead
+  // of schedule for trivially known levels.
+  const newFilter = bonus > 0
+    ? { userId: user.id, ...levelFilter, ...unstudied }
+    : { userId: user.id, nextReviewAt: { lte: now }, ...levelFilter, ...unstudied };
 
-  const allCards = await prisma.vocabCard.findMany({
-    where: dueFilter,
-    orderBy: { nextReviewAt: "asc" },
-    take: 400,
-    include: {
-      // Only count "real" reviews — shortcut ("I already know this") clicks
-      // should not consume the daily new-card budget. If they did, a user who
-      // skips 30 cards as "known" would never get the full 15 fresh ones.
-      _count: { select: { reviewLogs: { where: { wasShortcut: false } } } },
-    },
-  });
-
-  // Reviews: only those that are actually due now (and had a real review).
-  const reviewCards = allCards.filter(
-    (c) => c._count.reviewLogs > 0 && c.nextReviewAt.getTime() <= now.getTime()
-  );
-  // A card is "new" if it has never been studied for real. Cards skipped via
-  // the shortcut still count as new — FSRS pushed their nextReviewAt out by
-  // ~4 days, so they only resurface for a real review later.
-  const newCards = allCards.filter((c) => c._count.reviewLogs === 0);
-  const cappedNew = newCards.slice(0, newCardLimit);
+  const [reviewCards, cappedNew, newTotal] = await Promise.all([
+    prisma.vocabCard.findMany({
+      where: { userId: user.id, nextReviewAt: { lte: now }, ...levelFilter, ...studied },
+      orderBy: { nextReviewAt: "asc" },
+      take: 400,
+    }),
+    prisma.vocabCard.findMany({
+      where: newFilter,
+      orderBy: { nextReviewAt: "asc" },
+      take: newCardLimit,
+    }),
+    prisma.vocabCard.count({ where: newFilter }),
+  ]);
 
   const cards = [...reviewCards, ...cappedNew]
     .sort((a, b) => a.nextReviewAt.getTime() - b.nextReviewAt.getTime())
@@ -91,7 +93,7 @@ export async function GET(req: Request) {
     cards,
     counts: {
       due: cards.length,
-      newSkipped: Math.max(0, newCards.length - cappedNew.length),
+      newSkipped: Math.max(0, newTotal - cappedNew.length),
       dailyLimit: baseLimit,
       bonusActive: bonus,
     },

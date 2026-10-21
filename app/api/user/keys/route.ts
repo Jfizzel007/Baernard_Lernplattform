@@ -4,6 +4,7 @@ import OpenAI from "openai";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { setUserKey } from "@/lib/auth/userKeys";
+import { LIMITS } from "@/lib/api/limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,8 +17,8 @@ interface SaveKeysBody {
 
 /**
  * Save (or clear) the user's API keys. Each non-empty key is validated with a
- * cheap test call to the provider — Anthropic with a 1-token message, OpenAI
- * by listing models. Invalid keys reject with a 400 so the user notices in
+ * free auth probe — listing models on both providers (no tokens billed, and
+ * no dependency on a specific model id that could be retired). Invalid keys reject with a 400 so the user notices in
  * the UI rather than storing junk that fails later.
  */
 export async function POST(req: NextRequest) {
@@ -31,6 +32,16 @@ export async function POST(req: NextRequest) {
     body = (await req.json()) as SaveKeysBody;
   } catch {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  // Reject non-strings and absurd lengths before they reach a provider SDK.
+  // Reuses the per-provider codes the Settings page already renders.
+  for (const provider of ["anthropic", "openai"] as const) {
+    const value = body[provider];
+    if (value === undefined) continue;
+    if (typeof value !== "string" || value.length > LIMITS.apiKey) {
+      return Response.json({ error: `invalid_${provider}_key` }, { status: 400 });
+    }
   }
 
   const results: { anthropic?: "saved" | "cleared"; openai?: "saved" | "cleared" } = {};
@@ -75,12 +86,8 @@ export async function POST(req: NextRequest) {
 async function validateAnthropicKey(key: string): Promise<boolean> {
   try {
     const client = new Anthropic({ apiKey: key });
-    // Minimal probe: 1 input token + 1 output token. Throws on auth failure.
-    await client.messages.create({
-      model: "claude-haiku-4-5",
-      max_tokens: 1,
-      messages: [{ role: "user", content: "hi" }],
-    });
+    // Listing models is a free auth probe — throws on an invalid key.
+    await client.models.list({ limit: 1 });
     return true;
   } catch {
     return false;

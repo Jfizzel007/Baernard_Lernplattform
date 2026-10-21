@@ -1,21 +1,19 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-// Phase-1 had one shared client cached at module level (single user, single
-// env key). Phase-2 BYOK passes a per-user `apiKey` — caching is now per-key
-// in a small map so each user's connection pool stays separate.
+// Strict BYOK: every call runs on the signed-in user's own key, resolved by
+// getUserKey() in the route handler. There is deliberately no fallback to a
+// server env var — a missing key must never silently bill the platform owner.
+// Clients are cached per key so each user's connection pool stays separate.
 const clientCache = new Map<string, Anthropic>();
 
 export interface AnthropicClientOptions {
-  /** If provided, used instead of the ANTHROPIC_API_KEY env var. */
-  apiKey?: string | null;
+  /** The user's decrypted Anthropic key (from getUserKey). */
+  apiKey: string;
 }
 
-export function getAnthropicClient(opts?: AnthropicClientOptions): Anthropic {
-  const apiKey = opts?.apiKey ?? process.env.ANTHROPIC_API_KEY;
+export function getAnthropicClient({ apiKey }: AnthropicClientOptions): Anthropic {
   if (!apiKey) {
-    throw new Error(
-      "ANTHROPIC_API_KEY is not set and no per-user key was supplied. Add a key in Settings or set the env var."
-    );
+    throw new Error("No Anthropic API key supplied. Resolve it with getUserKey() first.");
   }
   const cached = clientCache.get(apiKey);
   if (cached) return cached;

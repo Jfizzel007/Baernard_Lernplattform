@@ -1,5 +1,8 @@
 // Streak tracking — derived purely from ReviewLog timestamps.
-// No new schema needed. A "streak day" is any local day with ≥ 1 review.
+// No new schema needed. A "streak day" is any German calendar day with ≥ 1
+// review (see lib/time.ts — the server itself runs in UTC).
+
+import { dayKey, daysBetween, shiftDayKey } from "@/lib/time";
 
 export interface StreakSnapshot {
   current: number;        // consecutive days ending today (or yesterday if not yet reviewed today)
@@ -23,12 +26,13 @@ export const FREEZE_INTERVAL_DAYS = 7;
 
 /**
  * Compute the streak from a list of review timestamps (any order).
- * Days are bucketed in the LOCAL timezone of the running process.
  *
- * The walk-back from the anchor day allows ONE missed day per
- * `FREEZE_INTERVAL_DAYS` of run length (so a streak of 14 unlocks 2
- * freezes, etc.). A two-day gap still breaks the streak — freezes
- * cover single-day misses only.
+ * Walks the calendar chronologically from the first review day to today:
+ *   - a reviewed day extends the run;
+ *   - a single missed day is bridged when the run has already earned an
+ *     unused freeze (one per FREEZE_INTERVAL_DAYS reviewed days);
+ *   - otherwise — or on a second missed day in a row — the run resets.
+ * Today never breaks the streak: until midnight it is still open.
  */
 export function computeStreak(timestamps: Date[], now: Date = new Date()): StreakSnapshot {
   if (timestamps.length === 0) {
@@ -42,79 +46,38 @@ export function computeStreak(timestamps: Date[], now: Date = new Date()): Strea
     };
   }
 
-  // Bucket every timestamp into a "YYYY-MM-DD" key in local time.
   const dayKeys = new Set<string>();
-  for (const ts of timestamps) dayKeys.add(toDayKey(ts));
+  for (const ts of timestamps) dayKeys.add(dayKey(ts));
 
   const sortedDays = Array.from(dayKeys).sort(); // ascending
-  const todayKey = toDayKey(now);
-  const yesterdayKey = toDayKey(new Date(now.getTime() - 86_400_000));
-
+  const todayKey = dayKey(now);
   const reviewedToday = dayKeys.has(todayKey);
-
-  // Anchor = newest day still inside the live streak. If the user reviewed
-  // today, that's the anchor. Otherwise yesterday counts (the day isn't
-  // "broken" until midnight rolls past without a session). We also tolerate
-  // the day before yesterday as anchor when a freeze covers today's gap.
-  let anchorKey: string | null = null;
-  if (reviewedToday) {
-    anchorKey = todayKey;
-  } else if (dayKeys.has(yesterdayKey)) {
-    anchorKey = yesterdayKey;
-  } else {
-    // Today is missed. Look back two days — if reviewed then, today might
-    // still be saved by a freeze. The freeze budget is checked below.
-    const dayBeforeKey = toDayKey(new Date(now.getTime() - 2 * 86_400_000));
-    if (dayKeys.has(dayBeforeKey)) anchorKey = dayBeforeKey;
-  }
 
   let current = 0;
   let freezesUsed = 0;
-  let pendingMissedDay = false;
-
-  if (anchorKey) {
-    // If the anchor isn't today/yesterday we already burned a freeze
-    // for the missing day(s) between anchor and now.
-    if (anchorKey !== todayKey && anchorKey !== yesterdayKey) {
-      pendingMissedDay = true;
+  let missedPrevious = false;
+  for (let key = sortedDays[0]; key <= todayKey; key = shiftDayKey(key, 1)) {
+    if (dayKeys.has(key)) {
+      current++;
+      missedPrevious = false;
+      continue;
     }
-
-    let cursor = parseDayKey(anchorKey);
-    while (true) {
-      const key = toDayKey(cursor);
-      if (dayKeys.has(key)) {
-        current++;
-        // Apply any pending missed day BEFORE moving past it: every freeze
-        // we owe must fit in the budget unlocked by the streak so far.
-        if (pendingMissedDay) {
-          const allowed = Math.floor(current / FREEZE_INTERVAL_DAYS);
-          if (freezesUsed + 1 > allowed) {
-            // Freeze budget exhausted — current is whatever we counted up to here.
-            current--; // undo the day we counted before realising we can't bridge
-            break;
-          }
-          freezesUsed++;
-          pendingMissedDay = false;
-        }
-        cursor = new Date(cursor.getTime() - 86_400_000);
-      } else {
-        // Missed day. We can bridge a single day if the budget allows; a
-        // second consecutive missed day always breaks the streak.
-        if (pendingMissedDay) break; // two gaps in a row → broken
-        pendingMissedDay = true;
-        cursor = new Date(cursor.getTime() - 86_400_000);
-      }
+    if (key === todayKey) break; // not reviewed yet today — still open
+    const earned = Math.floor(current / FREEZE_INTERVAL_DAYS);
+    if (!missedPrevious && earned - freezesUsed >= 1) {
+      freezesUsed++;
+    } else {
+      current = 0;
+      freezesUsed = 0;
     }
+    missedPrevious = true;
   }
 
   // Longest streak (historical maximum, ignoring freezes for simplicity).
   let longest = 0;
   let run = 1;
   for (let i = 1; i < sortedDays.length; i++) {
-    const prev = parseDayKey(sortedDays[i - 1]);
-    const cur = parseDayKey(sortedDays[i]);
-    const diffDays = Math.round((cur.getTime() - prev.getTime()) / 86_400_000);
-    if (diffDays === 1) {
+    if (daysBetween(sortedDays[i - 1], sortedDays[i]) === 1) {
       run++;
     } else {
       if (run > longest) longest = run;
@@ -136,16 +99,4 @@ export function computeStreak(timestamps: Date[], now: Date = new Date()): Strea
     freezesUsed,
     freezesAvailable,
   };
-}
-
-function toDayKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function parseDayKey(key: string): Date {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d);
 }

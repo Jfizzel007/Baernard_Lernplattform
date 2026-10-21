@@ -15,7 +15,9 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
   if (!user) return unauthorized();
   const conversation = await prisma.conversation.findFirst({
     where: { id, userId: user.id },
-    include: { messages: { orderBy: { createdAt: "asc" } } },
+    // role desc breaks createdAt ties (older rounds stored both turns with
+    // the same timestamp) so a user turn always precedes its reply.
+    include: { messages: { orderBy: [{ createdAt: "asc" }, { role: "desc" }] } },
   });
   if (!conversation) {
     return Response.json({ error: "Not found" }, { status: 404 });

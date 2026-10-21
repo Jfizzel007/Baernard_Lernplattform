@@ -3,6 +3,13 @@ import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { isCefrLevel } from "@/lib/cefr";
 import { apiError } from "@/lib/api/errors";
+import {
+  LIMITS,
+  exceeds,
+  isAcceptableImageUrl,
+  isAcceptableTags,
+  tooLong,
+} from "@/lib/api/limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +37,23 @@ export async function PATCH(req: NextRequest, ctx: RouteContext) {
     body = (await req.json()) as PatchBody;
   } catch {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  if (exceeds(body.word, LIMITS.vocabWord)) return tooLong("word", LIMITS.vocabWord);
+  for (const field of ["translation", "definition", "exampleSentence"] as const) {
+    if (exceeds(body[field], LIMITS.vocabField)) return tooLong(field, LIMITS.vocabField);
+  }
+  if (body.imageUrl !== undefined && !isAcceptableImageUrl(body.imageUrl)) {
+    return Response.json(
+      { error: "imageUrl must be an image data URL or an https URL" },
+      { status: 400 }
+    );
+  }
+  if (body.tags !== undefined && !isAcceptableTags(body.tags)) {
+    return Response.json(
+      { error: `tags must be at most ${LIMITS.tagCount} strings of ${LIMITS.tagLength} characters` },
+      { status: 400 }
+    );
   }
 
   const existing = await prisma.vocabCard.findFirst({

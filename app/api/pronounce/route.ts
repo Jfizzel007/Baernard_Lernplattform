@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { requireUser, unauthorized } from "@/lib/auth/requireUser";
+import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +28,10 @@ export async function GET(req: NextRequest) {
   // the public-route whitelist ever changes.
   const user = await requireUser();
   if (!user) return unauthorized();
+  // Separate, roomier bucket than the AI routes: the reader fires one lookup
+  // per clicked word, but each miss writes a row to the shared cache table.
+  const limited = rateLimit(`pronounce:${user.id}`, 120);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
 
   const url = new URL(req.url);
   const raw = url.searchParams.get("word")?.trim().toLowerCase();

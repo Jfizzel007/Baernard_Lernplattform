@@ -4,12 +4,14 @@ import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Per-1M-token prices in USD (rough, public list-prices). Update as needed.
+// Per-1M-token prices in USD (public list prices as of 2026-10 for the
+// default models in lib/ai/anthropic.ts: claude-opus-4-7 + claude-haiku-4-5).
+// Update when the models or prices change.
 const PRICES = {
-  opusInput: 15,    // $/1M tokens
-  opusOutput: 75,
-  haikuInput: 0.8,
-  haikuOutput: 4,
+  opusInput: 5,     // $/1M tokens
+  opusOutput: 25,
+  haikuInput: 1,
+  haikuOutput: 5,
   whisperPerMinute: 0.006,
   ttsPer1M: 15,     // OpenAI tts-1
 };

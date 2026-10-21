@@ -1,18 +1,16 @@
 import OpenAI from "openai";
 
+// Strict BYOK — see lib/ai/anthropic.ts. No env-var fallback.
 const clientCache = new Map<string, OpenAI>();
 
 export interface OpenAIClientOptions {
-  /** If provided, used instead of the OPENAI_API_KEY env var. */
-  apiKey?: string | null;
+  /** The user's decrypted OpenAI key (from getUserKey). */
+  apiKey: string;
 }
 
-export function getOpenAIClient(opts?: OpenAIClientOptions): OpenAI {
-  const apiKey = opts?.apiKey ?? process.env.OPENAI_API_KEY;
+export function getOpenAIClient({ apiKey }: OpenAIClientOptions): OpenAI {
   if (!apiKey) {
-    throw new Error(
-      "OPENAI_API_KEY is not set and no per-user key was supplied. Add a key in Settings or set the env var."
-    );
+    throw new Error("No OpenAI API key supplied. Resolve it with getUserKey() first.");
   }
   const cached = clientCache.get(apiKey);
   if (cached) return cached;
@@ -23,4 +21,6 @@ export function getOpenAIClient(opts?: OpenAIClientOptions): OpenAI {
 
 export const WHISPER_MODEL = "whisper-1";
 export const TTS_MODEL = "tts-1";
+/** Used when a speaking instruction (accent) is needed — tts-1 has no instruction channel. */
+export const TTS_INSTRUCTED_MODEL = "gpt-4o-mini-tts";
 export const TTS_VOICE = "nova";

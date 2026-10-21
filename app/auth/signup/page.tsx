@@ -58,7 +58,16 @@ function SignupInner() {
       if (err) throw err;
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.auth.signupFailed);
+      // With "Allow new users to sign up" off in Supabase, accounts are
+      // created by invitation only — say so instead of the raw API text.
+      const code = (err as { code?: string } | null)?.code;
+      setError(
+        code === "signup_disabled"
+          ? t.auth.signupInviteOnly
+          : err instanceof Error
+            ? err.message
+            : t.auth.signupFailed
+      );
       captchaRef.current?.resetCaptcha();
       setCaptchaToken(null);
     } finally {
