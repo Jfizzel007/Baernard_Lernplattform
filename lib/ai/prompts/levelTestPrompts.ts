@@ -1,5 +1,6 @@
 import type { CefrLevel } from "@/lib/cefr";
 import { syllabusForPrompt, GERMAN_PITFALLS } from "@/lib/cefrSyllabus";
+import { BRITISH_ENGLISH_RULE } from "./shared";
 
 /**
  * A level test is a mixed-format quiz that proves the learner has mastered a CEFR level.
@@ -10,6 +11,15 @@ import { syllabusForPrompt, GERMAN_PITFALLS } from "@/lib/cefrSyllabus";
  *   - "multiple_choice"  : a sentence/question with 3–4 options, learner picks one
  *   - "sentence_order"   : show 4–6 shuffled words, learner reorders into a valid sentence (free-text answer)
  */
+
+/** Items per test — the UI copy ("16 mixed-format items") assumes this. */
+export const LEVEL_TEST_ITEM_COUNT = 16;
+
+/**
+ * Share of correct items needed to pass. Fixed on the server: neither the
+ * score nor the threshold is ever taken from the model.
+ */
+export const LEVEL_TEST_PASS_THRESHOLD = 0.8;
 
 export type LevelTestItemKind =
   | "vocab_translate"
@@ -57,6 +67,8 @@ export type LevelTestItem =
 
 export interface LevelTestContent {
   cefrLevel: CefrLevel;
+  // Always LEVEL_TEST_PASS_THRESHOLD for new tests; older rows may hold a
+  // model-chosen value, which grading ignores.
   passThreshold: number;   // 0..1
   items: LevelTestItem[];
 }
@@ -71,10 +83,10 @@ The learner's native language is ${native}.
 
 ${syllabusForPrompt(args.level)}
 
-${native === "German" ? GERMAN_PITFALLS + "\n\n" : ""}Generate a balanced mixed-format quiz with EXACTLY 16 items, in this distribution:
+${native === "German" ? GERMAN_PITFALLS + "\n\n" : ""}Generate a balanced mixed-format quiz with EXACTLY ${LEVEL_TEST_ITEM_COUNT} items, in this distribution:
 - 6 × "vocab_translate" (mix both directions: 3 en→${native}, 3 ${native}→en)
 - 6 × "cloze" (single-blank sentences with one "___" each)
-- 3 × "multiple_choice" (grammar / usage; 4 options each, expectedIndex 0-based)
+- 3 × "multiple_choice" (grammar / usage; 4 distinct options each, exactly one correct; expectedIndex is its 0-based position)
 - 1 × "sentence_order" (4–6 shuffled words to reorder into a valid sentence)
 
 Coverage requirement:
@@ -85,22 +97,22 @@ ${native === "German" ? "- At least one item should probe a known German false-f
 Strict difficulty rules:
 ${difficultyHint(args.level)}
 
+${BRITISH_ENGLISH_RULE}
+
 Output STRICT JSON only — no markdown fences, no commentary:
 {
   "cefrLevel": "${args.level}",
-  "passThreshold": 0.8,
   "items": [
     { "kind": "vocab_translate", "prompt": "Translate to ${native}: 'apple'", "source": "apple", "expected": "Apfel", "direction": "en_to_native" },
     { "kind": "vocab_translate", "prompt": "Translate to English: 'Wasser'", "source": "Wasser", "expected": "water", "direction": "native_to_en" },
     { "kind": "cloze", "prompt": "I ___ to school every day.", "expected": "go", "acceptable": ["walk"], "translation": "${native} translation" },
     { "kind": "multiple_choice", "prompt": "What ___ you doing?", "options": ["is", "are", "am", "be"], "expectedIndex": 1, "explanation": "${native} short reason" },
     { "kind": "sentence_order", "prompt": "Reorder into a sentence:", "shuffled": ["coffee", "I", "morning", "the", "drink", "in"], "expected": "I drink coffee in the morning." }
-    /* ...16 items total in the exact distribution above */
+    /* ...${LEVEL_TEST_ITEM_COUNT} items total in the exact distribution above */
   ]
 }
 
 Important:
-- The pass threshold is fixed at 0.8 (80%).
 - Items MUST stay strictly within level ${args.level}. Do NOT use vocab/grammar from higher levels.
 - For "vocab_translate", "expected" should be the lemma (singular noun, infinitive verb without 'to', no article in ${native}).`;
 }
@@ -140,66 +152,96 @@ function difficultyHint(level: CefrLevel): string {
 export interface ItemResult {
   index: number;
   correct: boolean;
-  userAnswer: string;
-  expected: string;
+  userAnswer: string;     // multiple_choice: the chosen option's text ("" = skipped)
+  expected: string;       // multiple_choice: the correct option's text
   feedback: string;
+  /** multiple_choice only: 0-based chosen option (null = skipped) and answer key. */
+  choice?: { chosen: number | null; expected: number };
 }
 
 export interface LevelTestGrade {
   perItem: ItemResult[];
-  score: number;          // 0..1
-  passed: boolean;
+  score: number;          // 0..1, computed on the server from perItem
+  passed: boolean;        // score ≥ passThreshold
+  passThreshold: number;  // always LEVEL_TEST_PASS_THRESHOLD
   summary: string;        // 1–2 sentences in native language
   strengths: string[];    // bullets in native language
   weaknesses: string[];   // bullets in native language
 }
 
+/** A free-text item for the model to judge, at its position in the test. */
+export interface GraderItem {
+  index: number;
+  item: Readonly<Record<string, unknown>>;  // as stored — older rows may lack fields
+  userAnswer: string;
+}
+
+/** A multiple-choice item already graded in code — summary context only. */
+export interface GradedChoice {
+  index: number;
+  prompt: string;
+  userAnswer: string;     // chosen option's text, "" when skipped
+  expected: string;       // correct option's text
+  correct: boolean;
+}
+
+/** What the grader model returns: verdicts for the free-text items only. */
+export interface LevelTestGraderOutput {
+  perItem: { index: number; correct: boolean; feedback: string }[];
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+}
+
 export function buildLevelTestGraderPrompt(args: {
   level: CefrLevel;
-  passThreshold: number;
-  items: LevelTestItem[];
-  userAnswers: string[];
+  toGrade: GraderItem[];
+  alreadyGraded: GradedChoice[];
   nativeLanguage?: string;
 }): string {
   const native = args.nativeLanguage ?? process.env.NATIVE_LANGUAGE ?? "German";
-  const itemsForGrader = args.items.map((item, i) => ({
-    index: i,
-    ...item,
-    userAnswer: args.userAnswers[i] ?? "",
+  // Our index and answer go last so they win over any same-named stored field.
+  const itemsForGrader = args.toGrade.map((g) => ({
+    ...g.item,
+    index: g.index,
+    userAnswer: g.userAnswer,
   }));
+  const indices = args.toGrade.map((g) => g.index);
 
   return `You are an English placement-test grader. Be precise but fair.
-Test level: ${args.level}. Pass threshold: ${Math.round(args.passThreshold * 100)}%. Native language: ${native}.
+Test level: ${args.level}. Native language: ${native}.
 
 Be lenient about: capitalization, punctuation, obvious typos, accepted alternative forms.
-Be strict about: wrong tense, wrong word class, wrong meaning, sentence-order items must match meaning even if word order differs slightly.
+Be strict about: wrong tense, wrong word class, wrong meaning.
+Sentence-order items: the word order must be grammatically correct English${native === "German" ? " (no German-style verb-second or verb-final order)" : ""}. Another order is only fine if it is also correct, natural English with the same meaning. Minor punctuation/capitalization differences are fine.
+An empty userAnswer is always incorrect.
 
-Items + user answers (JSON):
+${BRITISH_ENGLISH_RULE}
+
+Items to grade + user answers (JSON):
 ${JSON.stringify(itemsForGrader, null, 2)}
+
+Multiple-choice items, already graded automatically (JSON). Use them for the summary, strengths and weaknesses, but do NOT re-grade them or list them in "perItem":
+${JSON.stringify(args.alreadyGraded, null, 2)}
 
 Output STRICT JSON only:
 {
   "perItem": [
     {
-      "index": 0,
+      "index": ${indices[0] ?? 0},
       "correct": true,
-      "userAnswer": "Apfel",
-      "expected": "Apfel",
       "feedback": "${native} one-line feedback"
     }
-    /* one entry per item, same order */
+    /* one entry per item to grade, same order */
   ],
-  "score": 0.81,
-  "passed": true,
-  "summary": "${native} 1–2 sentence overall verdict.",
+  "summary": "${native} 1–2 sentence overall assessment.",
   "strengths": ["${native} bullet", "${native} bullet"],
   "weaknesses": ["${native} bullet", "${native} bullet"]
 }
 
 Rules:
-- "perItem" length MUST equal items length.
-- "score" = correct count / total.
-- "passed" = score ≥ ${args.passThreshold}.
-- "summary", "strengths", "weaknesses" all in ${native}.
+- "perItem" MUST have exactly ${indices.length} entries: one per item to grade, in the given order, each with that item's "index" (${indices.join(", ")}).
+- Do not state a score, percentage or pass/fail result; the app computes those from the per-item verdicts.
+- "summary", "strengths", "weaknesses" all in ${native}, covering the whole test.
 - 1–3 strengths and 1–3 weaknesses; if perfect, weaknesses can be empty.`;
 }

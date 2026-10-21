@@ -1,3 +1,5 @@
+import { parseLooseJson } from "@/lib/ai/jsonParse";
+
 export const CORRECTION_DELIMITER_START = "---CORRECTIONS---";
 export const CORRECTION_DELIMITER_END = "---END_CORRECTIONS---";
 
@@ -43,7 +45,10 @@ export function parseAssistantOutput(raw: string): ParsedAssistantOutput {
 
   let corrections: ParsedCorrection[] | null = null;
   try {
-    const parsed = JSON.parse(jsonRaw);
+    // Lenient parse: the model sometimes wraps the block in code fences or
+    // leaves a trailing comma — strict JSON.parse silently dropped those
+    // corrections (and with them the mistake statistics).
+    const parsed = parseLooseJson<unknown>(jsonRaw);
     if (Array.isArray(parsed)) {
       corrections = parsed
         .filter(
@@ -57,6 +62,7 @@ export function parseAssistantOutput(raw: string): ParsedAssistantOutput {
       if (corrections.length === 0) corrections = null;
     }
   } catch {
+    console.warn("[corrections] unparseable correction block — dropped");
     corrections = null;
   }
 

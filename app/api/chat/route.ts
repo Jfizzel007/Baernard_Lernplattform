@@ -45,7 +45,10 @@ export async function POST(req: NextRequest) {
   if (exceeds(body.message, LIMITS.chatMessage)) {
     return tooLong("message", LIMITS.chatMessage);
   }
-  if (exceeds(body.topic, LIMITS.conversationTopic)) {
+  // The topic is only stored when a conversation is created; the client
+  // resends the stored topic on every turn, so don't lock existing threads
+  // whose topic predates the cap.
+  if (!body.conversationId && exceeds(body.topic, LIMITS.conversationTopic)) {
     return tooLong("topic", LIMITS.conversationTopic);
   }
 
@@ -145,7 +148,9 @@ export async function POST(req: NextRequest) {
       try {
         const stream = anthropic.messages.stream({
           model: CLAUDE_MODEL,
-          max_tokens: 600,
+          // Ceiling, not a target: a C1 reply plus the correction block can
+          // exceed 600 tokens, and a cut-off block silently loses corrections.
+          max_tokens: 1200,
           system: systemPrompt,
           messages: history,
         });
@@ -186,7 +191,21 @@ export async function POST(req: NextRequest) {
           send("delta", { text: fullText.slice(displayedLen) });
         }
 
+        const final = await stream.finalMessage();
+        if (final.stop_reason === "max_tokens" || final.stop_reason === "refusal") {
+          console.warn(`[chat] reply ended with stop_reason=${final.stop_reason}`);
+        }
+
         const parsed = parseAssistantOutput(fullText);
+
+        // An empty reply (refusal, or output that starts with the correction
+        // block) must not be stored: replaying an empty assistant turn makes
+        // every later request in this conversation fail.
+        if (!parsed.reply.trim()) {
+          console.error("[chat] empty assistant reply — not persisting the turn");
+          send("error", { message: "Unknown error from the language model." });
+          return;
+        }
 
         // Persist user turn + assistant turn + conversation bump in one atomic
         // write. If anything in the stream blew up, we'd have already entered

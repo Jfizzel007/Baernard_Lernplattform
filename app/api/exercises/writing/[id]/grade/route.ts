@@ -6,7 +6,9 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 import {
   buildWritingGraderPrompt,
   type WritingPromptContent,
@@ -36,9 +38,12 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
   } catch {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  if (!body.text?.trim()) {
+  if (typeof body.text !== "string" || !body.text.trim()) {
     return Response.json({ error: "text is required" }, { status: 400 });
   }
+  // Tasks ask for ≤ 300 words (~2k chars); the cap only stops pasted essays
+  // from running up the user's Opus bill.
+  if (exceeds(body.text, LIMITS.writingText)) return tooLong("text", LIMITS.writingText);
 
   const exercise = await prisma.exercise.findFirst({
     where: { id, userId: user.id, type: "writing" },
@@ -64,7 +69,9 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
     // Writing grading is the only place where Opus pays off — nuance matters.
     const result = await anthropic.messages.create({
       model: CLAUDE_MODEL,
-      max_tokens: 1800,
+      // The reply carries a full rewrite of the learner's text plus up to 8
+      // issues — 1800 truncated longer texts.
+      max_tokens: 4096,
       messages: [
         {
           role: "user",
@@ -78,10 +85,7 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
         },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
+    const text = messageText(result, "exercises/writing/[id]/grade");
     feedback = parseJson(text);
   } catch (err) {
     return apiError("exercises/writing/[id]/grade", err, "Grading failed", 502);

@@ -5,7 +5,9 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 import {
   buildKeywordExtractorPrompt,
   type KeywordSuggestion,
@@ -31,8 +33,11 @@ export async function POST(req: NextRequest) {
   } catch {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  if (!body.text?.trim()) {
+  if (typeof body.text !== "string" || !body.text.trim()) {
     return Response.json({ error: "text is required" }, { status: 400 });
+  }
+  if (exceeds(body.text, LIMITS.keywordSourceText)) {
+    return tooLong("text", LIMITS.keywordSourceText);
   }
   const level: CefrLevel = isCefrLevel(body.level)
     ? body.level
@@ -47,7 +52,8 @@ export async function POST(req: NextRequest) {
   try {
     const result = await anthropic.messages.create({
       model: CLAUDE_FAST_MODEL,
-      max_tokens: 700,
+      // Up to 5 suggestions with definition, example and a German reason.
+      max_tokens: 2048,
       messages: [
         {
           role: "user",
@@ -59,10 +65,7 @@ export async function POST(req: NextRequest) {
         },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
+    const text = messageText(result, "vocab/keywords");
     const parsed = parseJson(text);
     suggestions = parsed;
   } catch (err) {

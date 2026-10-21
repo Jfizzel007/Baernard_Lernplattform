@@ -6,7 +6,9 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
+import { LIMITS, isAcceptableAnswers } from "@/lib/api/limits";
 import {
   buildListeningGraderPrompt,
   type ListeningExerciseContent,
@@ -39,6 +41,13 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
   if (!Array.isArray(body.answers)) {
     return Response.json({ error: "answers must be an array" }, { status: 400 });
   }
+  // The answers go into the prompt and are stored verbatim with the attempt.
+  if (!isAcceptableAnswers(body.answers)) {
+    return Response.json(
+      { error: `answers must be at most ${LIMITS.answerCount} strings of ${LIMITS.answer} characters` },
+      { status: 413 }
+    );
+  }
 
   const exercise = await prisma.exercise.findFirst({
     where: { id, userId: user.id, type: "listening" },
@@ -63,7 +72,7 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
   try {
     const result = await anthropic.messages.create({
       model: CLAUDE_FAST_MODEL,
-      max_tokens: 800,
+      max_tokens: 2048,
       messages: [
         {
           role: "user",
@@ -76,10 +85,7 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
         },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
+    const text = messageText(result, "exercises/listening/[id]/grade");
     grade = parseJson(text);
   } catch (err) {
     return apiError("exercises/listening/[id]/grade", err, "Grading failed", 502);

@@ -6,10 +6,12 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
 import {
   buildPronunciationGeneratorPrompt,
   type PronunciationContent,
+  type PronunciationItem,
 } from "@/lib/ai/prompts/pronunciationPrompt";
 
 export const runtime = "nodejs";
@@ -43,15 +45,12 @@ export async function POST(req: NextRequest) {
   try {
     const result = await anthropic.messages.create({
       model: CLAUDE_FAST_MODEL,
-      max_tokens: 800,
+      max_tokens: 2048,
       messages: [
         { role: "user", content: buildPronunciationGeneratorPrompt({ level }) },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
+    const text = messageText(result, "exercises/pronunciation");
     content = parseJson(text);
   } catch (err) {
     return apiError("exercises/pronunciation", err, "Generation failed", 502);
@@ -71,7 +70,18 @@ export async function POST(req: NextRequest) {
 
 function parseJson(raw: string): PronunciationContent {
   const parsed = parseLooseJson<PronunciationContent>(raw);
-  if (!parsed || !Array.isArray(parsed.items)) {
+  if (
+    !parsed ||
+    !Array.isArray(parsed.items) ||
+    parsed.items.length === 0 ||
+    // `text` is what the learner reads aloud and what the transcript is scored against.
+    !parsed.items.every(
+      (it: unknown) =>
+        !!it &&
+        typeof (it as PronunciationItem).text === "string" &&
+        !!(it as PronunciationItem).text.trim()
+    )
+  ) {
     throw new Error("Pronunciation generator returned an unexpected shape");
   }
   return parsed;

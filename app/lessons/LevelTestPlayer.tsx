@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 import { useT } from "@/lib/i18n";
 import { CEFR_LEVELS, CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
+import { LIMITS } from "@/lib/api/limits";
 import { cn } from "@/lib/utils";
 
 // Mirror of lib/ai/prompts/levelTestPrompts.ts types (kept narrow for the client).
@@ -54,7 +55,6 @@ type Item =
 
 interface TestContent {
   cefrLevel: CefrLevel;
-  passThreshold: number;
   items: Item[];
 }
 
@@ -69,12 +69,16 @@ interface ItemResult {
   userAnswer: string;
   expected: string;
   feedback: string;
+  // multiple_choice only: chosen option (null = skipped) and the correct one.
+  choice?: { chosen: number | null; expected: number };
 }
 
 interface Grade {
   perItem: ItemResult[];
   score: number;
   passed: boolean;
+  // Fixed on the server; shown instead of anything stored with the test.
+  passThreshold: number;
   summary: string;
   strengths: string[];
   weaknesses: string[];
@@ -445,7 +449,7 @@ export function LevelTestPlayer({ onBack, onDrillWeaknesses }: Props) {
                 <CardDescription className="mt-1">
                   {t.levelTest.yourScore(grade.score)}{" "}
                   <span className="text-xs">
-                    {t.levelTest.threshold(test.content.passThreshold)}
+                    {t.levelTest.threshold(grade.passThreshold)}
                   </span>
                 </CardDescription>
               </div>
@@ -491,7 +495,7 @@ export function LevelTestPlayer({ onBack, onDrillWeaknesses }: Props) {
                 <div className="flex-1">
                   <div className="font-semibold">{t.levelTest.failed}</div>
                   <div className="mt-0.5 text-xs opacity-80">
-                    {t.levelTest.threshold(test.content.passThreshold)}
+                    {t.levelTest.threshold(grade.passThreshold)}
                   </div>
                 </div>
               </div>
@@ -590,15 +594,17 @@ export function LevelTestPlayer({ onBack, onDrillWeaknesses }: Props) {
                     #{r.index + 1}
                   </Badge>
                   <span className="text-muted-foreground">{t.levelTest.yourAnswerLabel}</span>
-                  <span className="font-medium">{r.userAnswer || "—"}</span>
-                  {!r.correct && (
+                  <span className="font-medium">
+                    {reviewText(r.userAnswer, r.choice?.chosen) || "—"}
+                  </span>
+                  {!r.correct && r.expected !== "" && (
                     <>
                       <span className="text-muted-foreground">·</span>
                       <span className="text-muted-foreground">
                         {t.levelTest.expectedLabel}
                       </span>
                       <span className="font-medium text-emerald-600 dark:text-emerald-300">
-                        {r.expected}
+                        {reviewText(r.expected, r.choice?.expected)}
                       </span>
                     </>
                   )}
@@ -624,6 +630,16 @@ export function LevelTestPlayer({ onBack, onDrillWeaknesses }: Props) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Letter shown on a multiple-choice option button (0 → "A"). */
+function optionLabel(i: number): string {
+  return String.fromCharCode(65 + i);
+}
+
+/** Review text: "B) goes" for a multiple-choice option, the text otherwise. */
+function reviewText(text: string, option: number | null | undefined): string {
+  return typeof option === "number" && text ? `${optionLabel(option)}) ${text}` : text;
+}
+
 interface ItemEditorProps {
   item: Item;
   value: string;
@@ -640,6 +656,7 @@ function ItemEditor({ item, value, onChange, t }: ItemEditorProps) {
         onChange={(e) => onChange(e.target.value)}
         placeholder={t.levelTest.typeAnswer}
         aria-label={t.a11y.answerField}
+        maxLength={LIMITS.answer}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
@@ -675,7 +692,7 @@ function ItemEditor({ item, value, onChange, t }: ItemEditorProps) {
                     : "border-muted-foreground/40 text-muted-foreground"
                 )}
               >
-                {String.fromCharCode(65 + i)}
+                {optionLabel(i)}
               </span>
               {opt}
             </button>

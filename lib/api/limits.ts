@@ -22,7 +22,31 @@ export const LIMITS = {
   imageUrl: 4_000_000,
   savedTextsPerUser: 500,
   apiKey: 512,
+  /** Free text sent to Claude for grading (writing task, voice-journal transcript). */
+  writingText: 6_000,
+  /** One learner answer in a test / translation / cloze set. */
+  answer: 300,
+  /** Max number of answers in one graded set. */
+  answerCount: 50,
+  /** Text a keyword list is extracted from (reader texts go up to 50k). */
+  keywordSourceText: 20_000,
+  /** Short generator inputs: topic, grammar focus, context sentence. */
+  promptField: 300,
+  /** Focus words passed to a generator. */
+  focusWordCount: 30,
 } as const;
+
+/**
+ * Validates an array of learner answers: an array of at most
+ * LIMITS.answerCount strings, each at most LIMITS.answer characters.
+ */
+export function isAcceptableAnswers(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= LIMITS.answerCount &&
+    value.every((a) => typeof a === "string" && a.length <= LIMITS.answer)
+  );
+}
 
 /** True when `value` is a string longer than `max` characters. */
 export function exceeds(value: unknown, max: number): boolean {

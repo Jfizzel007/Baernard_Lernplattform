@@ -5,6 +5,7 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
 import {
   buildMistakePatternsPrompt,
@@ -81,7 +82,8 @@ export async function GET() {
   try {
     const result = await anthropic.messages.create({
       model: CLAUDE_FAST_MODEL,
-      max_tokens: 1500,
+      // Up to 6 patterns, each with German description, examples and a fix.
+      max_tokens: 4096,
       messages: [
         {
           role: "user",
@@ -89,10 +91,7 @@ export async function GET() {
         },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
+    const text = messageText(result, "stats/mistakes");
     report = parseLooseJson<MistakePatternsReport>(text);
     if (!Array.isArray(report.patterns) || typeof report.totalMistakes !== "number") {
       throw new Error("Unexpected shape");

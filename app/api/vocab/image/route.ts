@@ -4,6 +4,7 @@ import { requireUser, unauthorized } from "@/lib/auth/requireUser";
 import { rateLimit, tooManyRequests } from "@/lib/auth/rateLimit";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { apiError } from "@/lib/api/errors";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,8 +29,17 @@ export async function POST(req: NextRequest) {
   } catch {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  if (!body.word?.trim()) {
+  if (typeof body.word !== "string" || !body.word.trim()) {
     return Response.json({ error: "word is required" }, { status: 400 });
+  }
+  if (body.definition != null && typeof body.definition !== "string") {
+    return Response.json({ error: "definition must be a string" }, { status: 400 });
+  }
+  // Same bounds as the card fields themselves (see /api/vocab); a card that
+  // exceeds them couldn't be saved with the image anyway.
+  if (exceeds(body.word, LIMITS.vocabWord)) return tooLong("word", LIMITS.vocabWord);
+  if (exceeds(body.definition, LIMITS.vocabField)) {
+    return tooLong("definition", LIMITS.vocabField);
   }
 
   const prompt = [

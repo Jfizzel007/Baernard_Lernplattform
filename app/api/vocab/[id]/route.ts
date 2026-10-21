@@ -39,7 +39,9 @@ export async function PATCH(req: NextRequest, ctx: RouteContext) {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  if (exceeds(body.word, LIMITS.vocabWord)) return tooLong("word", LIMITS.vocabWord);
+  // promptField, not vocabWord: cards saved from a chat correction carry the
+  // whole corrected phrase as `word`, and the edit dialog always re-sends it.
+  if (exceeds(body.word, LIMITS.promptField)) return tooLong("word", LIMITS.promptField);
   for (const field of ["translation", "definition", "exampleSentence"] as const) {
     if (exceeds(body[field], LIMITS.vocabField)) return tooLong(field, LIMITS.vocabField);
   }

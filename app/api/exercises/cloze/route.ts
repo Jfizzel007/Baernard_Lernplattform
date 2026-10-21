@@ -6,10 +6,14 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 import {
   buildClozeGeneratorPrompt,
+  type ClozeBlank,
   type ClozeExerciseContent,
+  type ClozeSentence,
 } from "@/lib/ai/prompts/clozeGeneratorPrompt";
 
 export const runtime = "nodejs";
@@ -35,6 +39,8 @@ export async function POST(req: NextRequest) {
   } catch {
     /* empty body is fine */
   }
+  const rejected = checkPromptInputs(body);
+  if (rejected) return rejected;
 
   const level: CefrLevel = isCefrLevel(body.level)
     ? body.level
@@ -50,7 +56,7 @@ export async function POST(req: NextRequest) {
   try {
     const result = await anthropic.messages.create({
       model: CLAUDE_FAST_MODEL,
-      max_tokens: 900,
+      max_tokens: 2048,
       messages: [
         {
           role: "user",
@@ -65,10 +71,7 @@ export async function POST(req: NextRequest) {
         },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
+    const text = messageText(result, "cloze-gen");
     content = parseJson(text);
   } catch (err) {
     return apiError("cloze-gen", err, "Generation failed", 502);
@@ -91,10 +94,88 @@ function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
 }
 
+/**
+ * Bounds everything that is interpolated into the prompt (`topic` is also
+ * stored). The UI sends a short typed topic, a grammar-reference title and
+ * explanation (≤ ~150 chars) and at most 15 focus words — far below these.
+ */
+function checkPromptInputs(body: CreateBody): Response | null {
+  const { topic, grammarFocus, focusWords } = body;
+  if (topic != null && typeof topic !== "string") {
+    return Response.json({ error: "topic must be a string" }, { status: 400 });
+  }
+  if (exceeds(topic, LIMITS.promptField)) return tooLong("topic", LIMITS.promptField);
+  if (
+    grammarFocus != null &&
+    (typeof grammarFocus.title !== "string" || typeof grammarFocus.explanation !== "string")
+  ) {
+    return Response.json(
+      { error: "grammarFocus needs a title and an explanation" },
+      { status: 400 }
+    );
+  }
+  if (
+    exceeds(grammarFocus?.title, LIMITS.promptField) ||
+    exceeds(grammarFocus?.explanation, LIMITS.promptField)
+  ) {
+    return tooLong("grammarFocus", LIMITS.promptField);
+  }
+  if (focusWords != null && !Array.isArray(focusWords)) {
+    return Response.json({ error: "focusWords must be an array" }, { status: 400 });
+  }
+  if (
+    focusWords &&
+    (focusWords.length > LIMITS.focusWordCount ||
+      !focusWords.every((w) => typeof w === "string" && w.length <= LIMITS.vocabWord))
+  ) {
+    return Response.json(
+      {
+        error: `focusWords must be at most ${LIMITS.focusWordCount} strings of ${LIMITS.vocabWord} characters`,
+      },
+      { status: 413 }
+    );
+  }
+  return null;
+}
+
 function parseJson(raw: string): ClozeExerciseContent {
   const parsed = parseLooseJson<ClozeExerciseContent>(raw);
-  if (!parsed || !Array.isArray(parsed.sentences)) {
+  if (
+    !parsed ||
+    !Array.isArray(parsed.sentences) ||
+    parsed.sentences.length === 0 ||
+    !parsed.sentences.every(isPlayableSentence)
+  ) {
     throw new Error("Cloze generator returned an unexpected shape");
   }
   return parsed;
+}
+
+/**
+ * The player splits `text` on "___", sizes each input from `blank.answer` and
+ * renders `blank.options` as a <select>; the grader reads `blanks` too. A
+ * sentence missing any of those — or a multiple-choice blank whose options
+ * don't contain the answer — can't be played, so it must not be stored.
+ */
+function isPlayableSentence(s: unknown): boolean {
+  const { text, blanks } = (s ?? {}) as Partial<ClozeSentence>;
+  return (
+    typeof text === "string" &&
+    !!text.trim() &&
+    Array.isArray(blanks) &&
+    blanks.length > 0 &&
+    blanks.every(isPlayableBlank)
+  );
+}
+
+function isPlayableBlank(b: unknown): boolean {
+  const { answer, options } = (b ?? {}) as Partial<ClozeBlank>;
+  if (typeof answer !== "string" || !answer.trim()) return false;
+  if (options == null) return true;
+  const wanted = answer.trim().toLowerCase();
+  return (
+    Array.isArray(options) &&
+    options.every((o) => typeof o === "string") &&
+    options.some((o) => o.trim().toLowerCase() === wanted)
+  );
 }

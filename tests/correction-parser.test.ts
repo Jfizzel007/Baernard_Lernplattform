@@ -58,4 +58,17 @@ ${CORRECTION_DELIMITER_START}
     expect(result.corrections?.length).toBe(1);
     expect(result.corrections?.[0].original).toBe("x");
   });
+
+  it("keeps corrections wrapped in a code fence with a trailing comma", () => {
+    const raw = `Good point!
+
+${CORRECTION_DELIMITER_START}
+\`\`\`json
+[{"original":"I am agree","corrected":"I agree","explanation":"'agree' is a verb.",},]
+\`\`\`
+${CORRECTION_DELIMITER_END}`;
+    const result = parseAssistantOutput(raw);
+    expect(result.reply).toBe("Good point!");
+    expect(result.corrections?.[0].corrected).toBe("I agree");
+  });
 });

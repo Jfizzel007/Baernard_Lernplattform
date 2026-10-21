@@ -5,7 +5,9 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 import {
   buildVoiceJournalPrompt,
   type VoiceJournalFeedback,
@@ -37,15 +39,13 @@ export async function POST(req: NextRequest) {
   } catch {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  const transcript = body.transcript?.trim();
+  const transcript = typeof body.transcript === "string" ? body.transcript.trim() : "";
   if (!transcript) {
     return Response.json({ error: "transcript is required" }, { status: 400 });
   }
-  if (transcript.length > 4000) {
-    return Response.json(
-      { error: "transcript exceeds 4000 characters" },
-      { status: 413 }
-    );
+  // A 2-minute recording transcribes to ~2k characters.
+  if (exceeds(transcript, LIMITS.writingText)) {
+    return tooLong("transcript", LIMITS.writingText);
   }
 
   const level: CefrLevel = isCefrLevel(body.level)
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
   try {
     const result = await anthropic.messages.create({
       model: CLAUDE_FAST_MODEL,
-      max_tokens: 1500,
+      max_tokens: 2048,
       messages: [
         {
           role: "user",
@@ -69,10 +69,7 @@ export async function POST(req: NextRequest) {
         },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
+    const text = messageText(result, "voice-journal");
     feedback = parseJson(text);
   } catch (err) {
     return apiError("voice-journal", err, "Coaching failed", 502);

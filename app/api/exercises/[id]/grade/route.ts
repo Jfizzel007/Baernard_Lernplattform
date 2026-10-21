@@ -6,7 +6,9 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 import {
   buildClozeGraderPrompt,
   type GradeResult,
@@ -70,6 +72,11 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
     }
     return out;
   });
+  // Only these normalised answers reach Claude and the stored attempt, so the
+  // cap applies to them. A blank holds a word or short phrase.
+  if (normalisedAnswers.some((row) => row.some((a) => exceeds(a, LIMITS.answer)))) {
+    return tooLong("answer", LIMITS.answer);
+  }
   const totalBlanks = content.sentences.reduce((n, s) => n + s.blanks.length, 0);
 
   const level: CefrLevel = isCefrLevel(exercise.cefrLevel)
@@ -83,7 +90,7 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
   try {
     const result = await anthropic.messages.create({
       model: CLAUDE_FAST_MODEL,
-      max_tokens: 900,
+      max_tokens: 2048,
       messages: [
         {
           role: "user",
@@ -95,18 +102,16 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
         },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
+    const text = messageText(result, "exercises/[id]/grade");
     grade = parseJson(text);
   } catch (err) {
     return apiError("exercises/[id]/grade", err, "Grading failed", 502);
   }
 
   // Normalise grade.perBlank too — pad missing entries with placeholder
-  // results so the client never indexes into undefined. Happens when Haiku
-  // truncates the response at max_tokens.
+  // results so the client never indexes into undefined. Happens when the
+  // model miscounts the blanks (a reply cut off at max_tokens is already
+  // rejected by messageText above).
   if (grade.perBlank.length < totalBlanks) {
     const flatExpected: string[] = [];
     const flatUser: string[] = [];

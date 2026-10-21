@@ -1,3 +1,5 @@
+import { AiOutputError } from "@/lib/ai/messageText";
+
 /**
  * Standardised error response for API route handlers.
  *
@@ -22,5 +24,8 @@ export function apiError(
   status = 500
 ): Response {
   console.error(`[${tag}]`, err);
-  return Response.json({ error: fallback }, { status });
+  // A cut-off / refused / empty model answer carries a stable, non-sensitive
+  // code (see lib/ai/messageText.ts) — pass it through for diagnostics.
+  const code = err instanceof AiOutputError ? err.code : undefined;
+  return Response.json(code ? { error: fallback, code } : { error: fallback }, { status });
 }

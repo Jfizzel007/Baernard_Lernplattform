@@ -6,10 +6,13 @@ import { isCefrLevel, type CefrLevel } from "@/lib/cefr";
 import { getAnthropicClient, CLAUDE_FAST_MODEL } from "@/lib/ai/anthropic";
 import { getUserKey, missingKeyResponse } from "@/lib/auth/userKeys";
 import { parseLooseJson } from "@/lib/ai/jsonParse";
+import { messageText } from "@/lib/ai/messageText";
 import { apiError } from "@/lib/api/errors";
+import { LIMITS, exceeds, tooLong } from "@/lib/api/limits";
 import {
   buildListeningGeneratorPrompt,
   type ListeningExerciseContent,
+  type ListeningQuestion,
 } from "@/lib/ai/prompts/listeningPrompts";
 
 export const runtime = "nodejs";
@@ -31,6 +34,11 @@ export async function POST(req: NextRequest) {
   } catch {
     /* empty body ok */
   }
+  // The topic goes into the prompt and is stored with the exercise.
+  if (body.topic != null && typeof body.topic !== "string") {
+    return Response.json({ error: "topic must be a string" }, { status: 400 });
+  }
+  if (exceeds(body.topic, LIMITS.promptField)) return tooLong("topic", LIMITS.promptField);
   const level: CefrLevel = isCefrLevel(body.level)
     ? body.level
     : isCefrLevel(user.cefrLevel)
@@ -44,7 +52,7 @@ export async function POST(req: NextRequest) {
   try {
     const result = await anthropic.messages.create({
       model: CLAUDE_FAST_MODEL,
-      max_tokens: 900,
+      max_tokens: 2048,
       messages: [
         {
           role: "user",
@@ -52,10 +60,7 @@ export async function POST(req: NextRequest) {
         },
       ],
     });
-    const text = result.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("");
+    const text = messageText(result, "exercises/listening");
     content = parseJson(text);
   } catch (err) {
     return apiError("exercises/listening", err, "Generation failed", 502);
@@ -79,9 +84,21 @@ function parseJson(raw: string): ListeningExerciseContent {
   if (
     !parsed ||
     typeof parsed.passage !== "string" ||
-    !Array.isArray(parsed.questions)
+    !parsed.passage.trim() ||
+    !Array.isArray(parsed.questions) ||
+    parsed.questions.length === 0 ||
+    !parsed.questions.every(isQuestion)
   ) {
     throw new Error("Listening generator returned an unexpected shape");
   }
   return parsed as ListeningExerciseContent;
+}
+
+/** A question needs a prompt to show and an expected answer to grade against. */
+function isQuestion(q: unknown): boolean {
+  return (
+    !!q &&
+    typeof (q as ListeningQuestion).prompt === "string" &&
+    typeof (q as ListeningQuestion).expected === "string"
+  );
 }
