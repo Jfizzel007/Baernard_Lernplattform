@@ -46,3 +46,7 @@ prisma/dev.db-journal
 # Local-only working files
 *.pdf
 .claude/
+
+# exported user data (backups and Anki decks can contain personal content)
+baernard-backup-*.json
+baernard-anki-*.tsv
