@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n";
 
 /**
  * Minimal site footer — present on every page except the marketing
- * LandingPage (which already has its own richer footer). § 5 TMG/DDG
+ * LandingPage (which already has its own richer footer). § 5 DDG
  * demands "ständig verfügbar" for the Impressum, so the legal links
  * appear everywhere the user can land, including auth and legal pages
  * themselves.

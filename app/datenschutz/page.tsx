@@ -36,7 +36,7 @@ export default function DatenschutzPage() {
         </h1>
         <p className="mt-1 text-muted-foreground">
           Informationen zur Verarbeitung personenbezogener Daten nach Art. 13/14
-          DSGVO. Stand: Mai 2026.
+          DSGVO. Stand: Dezember 2026.
         </p>
       </header>
 
@@ -90,8 +90,10 @@ export default function DatenschutzPage() {
           Bärnard nutzt keine eigenen Schlüssel für die KI-Anbieter — du
           trägst deine eigenen Schlüssel von Anthropic und OpenAI ein.
           Diese werden mit AES-256-GCM verschlüsselt in der Datenbank
-          abgelegt. Wir können die Klartextwerte nicht aus dem Backend
-          auslesen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+          abgelegt und in der App nicht wieder angezeigt. Für jede
+          KI-Anfrage entschlüsselt unser Server den passenden Schlüssel
+          kurzzeitig, um die Anfrage an den Anbieter zu senden.
+          Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
         </p>
 
         <h3 className="mt-3 font-semibold">
@@ -163,6 +165,13 @@ export default function DatenschutzPage() {
             Passwort-Reset).
           </li>
         </ul>
+        <p>
+          Lautschrift und Aussprache-Beispiele stammen vom freien
+          Wörterbuchdienst <strong>dictionaryapi.dev</strong>. Unser Server
+          fragt dort das einzelne Wort ab. Spielst du ein Beispiel ab, lädt
+          dein Browser die Audiodatei direkt von dort und übermittelt dabei
+          deine IP-Adresse.
+        </p>
         <p>
           Wenn du KI-Funktionen nutzt, werden die Inhalte deiner Anfragen
           mit deinem eigenen API-Schlüssel direkt an{" "}

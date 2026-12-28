@@ -86,6 +86,7 @@ function SignupInner() {
             <span className="brand-gradient">Bärnard</span>
           </h1>
           <p className="text-sm text-muted-foreground">{t.auth.signupHeadline}</p>
+          <p className="text-xs text-muted-foreground">{t.auth.signupInviteOnly}</p>
         </CardHeader>
         <CardContent>
           {sent ? (

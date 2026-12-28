@@ -174,7 +174,6 @@ const de = {
   landing: {
     nav: {
       signIn: "Anmelden",
-      signUp: "Kostenlos starten",
     },
     hero: {
       badge: "Persönlicher Englisch-Coach",
@@ -183,10 +182,10 @@ const de = {
       headlineTrail: "jeden Tag.",
       subline:
         "Bärnard ist dein persönlicher KI-Coach für Englisch — Unterhaltung, Vokabeln mit Spaced-Repetition, Reader und Sprechtraining. Alles auf deinem CEFR-Niveau, alles an einem Ort.",
-      ctaPrimary: "Kostenlos loslegen",
-      ctaSecondary: "Ich habe schon ein Konto",
+      ctaPrimary: "Anmelden",
+      ctaSecondary: "Funktionen ansehen",
       legal:
-        "Du bringst deine eigenen Anthropic- und OpenAI-Schlüssel mit. Wir speichern keine Zahlungsdaten.",
+        "Konten gibt es zurzeit nur auf Einladung. Vokabeln, Reader und Grammatik laufen ohne API-Schlüssel, für KI-Chat und Sprache bringst du deine eigenen mit.",
     },
     features: {
       headline: "Sechs Trainings-Modi, ein klarer Plan.",
@@ -198,7 +197,7 @@ const de = {
       },
       vocab: {
         title: "Vokabeln mit FSRS",
-        body: "Speichere Wörter aus dem Chat und übe sie mit Anki-bewährter Spaced-Repetition. Inkl. Cambridge-Wortlisten.",
+        body: "Speichere Wörter aus dem Chat und übe sie mit Anki-bewährter Spaced-Repetition. Inkl. fertiger Wortlisten nach Niveau.",
       },
       reader: {
         title: "Reader",
@@ -214,7 +213,7 @@ const de = {
       },
       lessons: {
         title: "Lektionen & Niveau-Tests",
-        body: "Lückentexte, Hörverstehen, Schreiben, Übersetzungen, Grammatik. Plus offizieller Niveau-Test mit 80%-Hürde.",
+        body: "Lückentexte, Hörverstehen, Schreiben, Übersetzungen, Grammatik. Plus KI-Niveau-Test mit 80%-Hürde.",
       },
     },
     byok: {
@@ -238,8 +237,8 @@ const de = {
     finalCta: {
       headline: "Bereit, dein Englisch endlich nach vorne zu bringen?",
       body:
-        "Erstell dein Konto, leg deine Schlüssel an und starte mit dem Schnell-Test, der dein Niveau bestimmt. Dauert keine 5 Minuten.",
-      button: "Jetzt kostenlos starten",
+        "Konten gibt es zurzeit nur auf Einladung. Du hast schon eins? Dann melde dich an und starte mit dem Schnell-Test, der dein Niveau bestimmt.",
+      button: "Anmelden",
     },
   },
   errors: {
@@ -281,7 +280,7 @@ const de = {
   },
   auth: {
     // Legacy magic-link copy (kept for the magic-link tab on the login page).
-    headline: "Melde dich an oder erstelle ein Konto.",
+    headline: "Melde dich mit deinem Konto an.",
     emailLabel: "E-Mail",
     emailPlaceholder: "du@beispiel.de",
     submit: "Login-Link senden",
@@ -299,7 +298,7 @@ const de = {
     loginFailed: "Anmeldung fehlgeschlagen",
     forgotPassword: "Passwort vergessen?",
     noAccount: "Noch kein Konto?",
-    signupLink: "Jetzt registrieren",
+    noAccountHint: "Zurzeit nur auf Einladung.",
     // Signup
     signupTitle: "Konto erstellen",
     signupHeadline: "Erstelle deinen Bärnard-Account.",
@@ -435,7 +434,7 @@ const de = {
     recommendDoTest: {
       title: (lvl: string) => `Bereit für den ${lvl}-Test!`,
       desc: (known: number, total: number) =>
-        `${known}/${total} Vokabeln drauf, Lückentext bereits gemeistert. Zeit, dir das Niveau offiziell zu sichern.`,
+        `${known}/${total} Vokabeln drauf, Lückentext bereits gemeistert. Zeit, das Niveau mit dem Test abzuschließen.`,
       cta: "Niveau-Test starten",
     },
     recommendAlreadyPassed: {
@@ -765,7 +764,7 @@ const de = {
     sectionStudyTitle: "Grammatik & Wortschatz",
     sectionStudyDesc: "Lernen, nachschlagen, gezielt drillen",
     sectionTestTitle: "Beweise dein Niveau",
-    sectionTestDesc: "Offizieller Niveau-Test mit Zertifikat",
+    sectionTestDesc: "KI-generierter Niveau-Test, kein offizielles Zertifikat",
   },
   chatExtract: {
     suggest: "Schlüsselwörter merken",
@@ -779,7 +778,7 @@ const de = {
   levelTest: {
     cardTitle: "Niveau-Test",
     cardDesc:
-      "Beweis, dass du eine Stufe sicher beherrschst. Mix aus Vokabeln, Lückentexten, Multiple-Choice und Wort-Reihenfolge. Bei 80%+ wird das Niveau offiziell bestätigt.",
+      "Beweis, dass du eine Stufe sicher beherrschst. Mix aus Vokabeln, Lückentexten, Multiple-Choice und Wort-Reihenfolge. Ab 80 % gilt das Niveau in der App als bestanden.",
     startBtn: "Test starten",
     chooseLevel: "Niveau wählen",
     intro: (lvl: string) =>
@@ -1163,7 +1162,7 @@ const de = {
     nextUpHint: "Tipp: Alle 6 Lernformate findest du unter 'Lektionen'.",
     featureChat: "Chat mit der KI auf deinem Niveau, mit Korrekturen",
     featureVocab: "Vokabeln aus dem Chat retten + täglich wiederholen (FSRS)",
-    featureTest: "Niveau-Test als 'offizieller' Beweis, dass du A1/A2/… draufhast",
+    featureTest: "Niveau-Test, der dir zeigt, ob du A1/A2/… draufhast",
     skipAll: "Überspringen",
     next: "Weiter",
     takeQuizBtn: "Schnell-Test (5 Fragen) starten",

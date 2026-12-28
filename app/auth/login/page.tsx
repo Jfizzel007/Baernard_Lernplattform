@@ -192,11 +192,8 @@ function LoginInner() {
                 >
                   {t.auth.forgotPassword}
                 </Link>
-                <span className="text-muted-foreground">
-                  {t.auth.noAccount}{" "}
-                  <Link href="/auth/signup" className="font-semibold text-primary hover:underline">
-                    {t.auth.signupLink}
-                  </Link>
+                <span className="text-right text-muted-foreground">
+                  {t.auth.noAccount} {t.auth.noAccountHint}
                 </span>
               </div>
             </form>

@@ -177,7 +177,6 @@ const en: Dictionary = {
   landing: {
     nav: {
       signIn: "Sign in",
-      signUp: "Get started free",
     },
     hero: {
       badge: "Your personal English coach",
@@ -186,10 +185,10 @@ const en: Dictionary = {
       headlineTrail: "every day.",
       subline:
         "Bärnard is your personal AI coach for English — conversation, spaced-repetition vocab, reader and speaking practice. All at your CEFR level, all in one place.",
-      ctaPrimary: "Get started free",
-      ctaSecondary: "I already have an account",
+      ctaPrimary: "Sign in",
+      ctaSecondary: "See the features",
       legal:
-        "Bring your own Anthropic and OpenAI keys. We don't store payment details.",
+        "Accounts are currently invite-only. Vocabulary, reader and grammar work without an API key; for AI chat and speech you bring your own.",
     },
     features: {
       headline: "Six training modes, one clear plan.",
@@ -201,7 +200,7 @@ const en: Dictionary = {
       },
       vocab: {
         title: "FSRS vocabulary",
-        body: "Save words from chat and review with Anki-grade spaced repetition. Cambridge word lists included.",
+        body: "Save words from chat and review with Anki-grade spaced repetition. Ready-made word lists by level included.",
       },
       reader: {
         title: "Reader",
@@ -217,7 +216,7 @@ const en: Dictionary = {
       },
       lessons: {
         title: "Lessons & level tests",
-        body: "Cloze, listening, writing, translation, grammar. Plus an official level test with an 80% pass threshold.",
+        body: "Cloze, listening, writing, translation, grammar. Plus an AI level test with an 80% pass threshold.",
       },
     },
     byok: {
@@ -241,8 +240,8 @@ const en: Dictionary = {
     finalCta: {
       headline: "Ready to finally move your English forward?",
       body:
-        "Create your account, add your keys, and start with the quick test that sets your level. Takes less than 5 minutes.",
-      button: "Get started free",
+        "Accounts are currently invite-only. Already have one? Sign in and start with the quick test that sets your level.",
+      button: "Sign in",
     },
   },
   errors: {
@@ -283,7 +282,7 @@ const en: Dictionary = {
     dismiss: "Close",
   },
   auth: {
-    headline: "Sign in or create an account.",
+    headline: "Sign in to your account.",
     emailLabel: "Email",
     emailPlaceholder: "you@example.com",
     submit: "Send login link",
@@ -300,7 +299,7 @@ const en: Dictionary = {
     loginFailed: "Sign in failed",
     forgotPassword: "Forgot your password?",
     noAccount: "No account yet?",
-    signupLink: "Sign up",
+    noAccountHint: "Currently invite-only.",
     signupTitle: "Create account",
     signupHeadline: "Create your Bärnard account.",
     signupSubmit: "Create account",
@@ -433,7 +432,7 @@ const en: Dictionary = {
     recommendDoTest: {
       title: (lvl: string) => `Ready for the ${lvl} test!`,
       desc: (known: number, total: number) =>
-        `${known}/${total} vocab known, cloze already passed. Time to make this level official.`,
+        `${known}/${total} vocab known, cloze already passed. Time to finish this level with the test.`,
       cta: "Start level test",
     },
     recommendAlreadyPassed: {
@@ -763,7 +762,7 @@ const en: Dictionary = {
     sectionStudyTitle: "Grammar & vocabulary",
     sectionStudyDesc: "Study, look up, drill targeted areas",
     sectionTestTitle: "Prove your level",
-    sectionTestDesc: "Official level test with certificate",
+    sectionTestDesc: "AI-generated level test, not an official certificate",
   },
   chatExtract: {
     suggest: "Save key words",
@@ -777,7 +776,7 @@ const en: Dictionary = {
   levelTest: {
     cardTitle: "Level test",
     cardDesc:
-      "Prove that you've mastered a CEFR level. A mix of vocab, cloze, multiple choice and word order. Score 80%+ to make the level official.",
+      "Prove that you've mastered a CEFR level. A mix of vocab, cloze, multiple choice and word order. Score 80%+ and the app marks the level as passed.",
     startBtn: "Start test",
     chooseLevel: "Choose level",
     intro: (lvl: string) =>
@@ -1159,7 +1158,7 @@ const en: Dictionary = {
     nextUpHint: "Tip: all 6 lesson formats live under 'Lessons'.",
     featureChat: "Chat with the AI at your level, with corrections",
     featureVocab: "Save vocab from chat + review daily (FSRS)",
-    featureTest: "Level test as 'official' proof you've reached A1/A2/…",
+    featureTest: "Level test that shows whether you've reached A1/A2/…",
     skipAll: "Skip",
     next: "Next",
     takeQuizBtn: "Take a 5-question quiz",

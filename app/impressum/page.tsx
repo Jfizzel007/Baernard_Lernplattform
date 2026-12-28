@@ -3,13 +3,13 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Impressum · Bärnard",
-  description: "Anbieterkennzeichnung gemäß § 5 TMG / § 5 DDG.",
+  description: "Anbieterkennzeichnung gemäß § 5 DDG.",
 };
 
 /**
  * Impressum (legal notice).
  *
- * Required by § 5 TMG / § 5 DDG for any "geschäftsmäßig" Telemedien-Angebot
+ * Required by § 5 DDG for any "geschäftsmäßig" digital service
  * available to the German public. Bärnard is a personal learning tool, but
  * because it's publicly reachable at example.com it falls under the
  * requirement — the safe play is to ship a full Impressum.
@@ -26,7 +26,7 @@ export default function ImpressumPage() {
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">Impressum</h1>
         <p className="mt-1 text-muted-foreground">
-          Angaben gemäß § 5 TMG / § 5 DDG
+          Angaben gemäß § 5 DDG
         </p>
       </header>
 
@@ -80,17 +80,7 @@ export default function ImpressumPage() {
       <section className="space-y-1">
         <h2 className="text-base font-semibold">Streitschlichtung</h2>
         <p>
-          Die Europäische Kommission stellt eine Plattform zur
-          Online-Streitbeilegung (OS) bereit:{" "}
-          <a
-            href="https://ec.europa.eu/consumers/odr/"
-            target="_blank"
-            rel="noreferrer"
-            className="underline-offset-2 hover:underline"
-          >
-            https://ec.europa.eu/consumers/odr/
-          </a>
-          . Wir sind nicht bereit oder verpflichtet, an
+          Wir sind nicht bereit oder verpflichtet, an
           Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle
           teilzunehmen.
         </p>

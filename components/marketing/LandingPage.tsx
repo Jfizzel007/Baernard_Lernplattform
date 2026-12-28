@@ -67,12 +67,9 @@ export function LandingPage() {
               <LanguageSwitcher />
               <ThemeSwitcher />
             </div>
-            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <Link href="/auth/login">{t.landing.nav.signIn}</Link>
-            </Button>
             <Button asChild size="sm" className="btn-glow">
-              <Link href="/auth/signup">
-                {t.landing.nav.signUp}
+              <Link href="/auth/login">
+                {t.landing.nav.signIn}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </Button>
@@ -107,13 +104,13 @@ export function LandingPage() {
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Button asChild size="lg" className="btn-glow">
-                  <Link href="/auth/signup">
+                  <Link href="/auth/login">
                     {t.landing.hero.ctaPrimary}
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
-                  <Link href="/auth/login">{t.landing.hero.ctaSecondary}</Link>
+                  <a href="#features">{t.landing.hero.ctaSecondary}</a>
                 </Button>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">{t.landing.hero.legal}</p>
@@ -137,7 +134,7 @@ export function LandingPage() {
       </section>
 
       {/* Feature grid */}
-      <section className="border-b">
+      <section id="features" className="scroll-mt-14 border-b">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
           <div className="mb-10 max-w-2xl">
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -197,7 +194,7 @@ export function LandingPage() {
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Button asChild size="lg" className="btn-glow">
-              <Link href="/auth/signup">
+              <Link href="/auth/login">
                 {t.landing.finalCta.button}
                 <ArrowRight className="h-4 w-4" />
               </Link>
