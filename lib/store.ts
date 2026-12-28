@@ -196,9 +196,6 @@ interface UserStore {
   setGoalProgress: (kind: DailyGoalKind, n: number) => void;
   /** Force a daily-rollover check. Safe to call repeatedly. */
   rolloverIfNeeded: () => void;
-  /** First-launch Cambridge auto-import has been attempted (so we don't try every load). */
-  cambridgeAutoImportDone: boolean;
-  setCambridgeAutoImportDone: (v: boolean) => void;
 
   // ─── Cached weakness diagnostic ──────────────────────────────────────
   /**
@@ -272,7 +269,6 @@ function userScopedDefaults() {
     goalTargets: { ...DEFAULT_GOAL_TARGETS },
     goalProgress: { ...ZERO_PROGRESS },
     goalDateKey: localDateKey(),
-    cambridgeAutoImportDone: false,
     weaknessReport: null,
     weaknessReportFetchedAt: 0,
     topicDrills: {},
@@ -370,9 +366,6 @@ export const useUserStore = create<UserStore>()(
           set({ goalDateKey: today, goalProgress: { ...ZERO_PROGRESS } });
         }
       },
-      cambridgeAutoImportDone: false,
-      setCambridgeAutoImportDone: (cambridgeAutoImportDone) =>
-        set({ cambridgeAutoImportDone }),
 
       weaknessReport: null,
       weaknessReportFetchedAt: 0,

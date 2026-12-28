@@ -743,7 +743,7 @@ const en: Dictionary = {
     sets: {
       cardTitle: "Curated word lists",
       cardDesc:
-        "Cambridge YLE official wordlists (Pre A1 Starters, A1 Movers, A2 Flyers) plus our own hand-picked packs. One-click import into FSRS.",
+        "Word lists from A1 to C2, false friends and topic packs. One-click import into FSRS.",
       browse: "Browse lists",
       addAll: (n: number) => `Add ${n} words`,
       adding: "Adding…",
@@ -755,7 +755,6 @@ const en: Dictionary = {
       back: "Back to overview",
       backToVocabulary: "Back to Vocabulary",
       wordsCount: (n: number) => `${n} words`,
-      cambridgeOfficial: "Cambridge YLE official",
     },
     sectionPracticeTitle: "Practice",
     sectionPracticeDesc: "Active exercises with instant feedback",
@@ -1017,21 +1016,6 @@ const en: Dictionary = {
       intensiveHint: "≈ 90–120 min/day · maximum progress",
       note: "Sets every goal except vocabulary (you keep that one).",
     },
-  },
-  cambridgeQuickstart: {
-    title: "Cambridge YLE — quickstart",
-    description:
-      "Import the official Cambridge wordlists for your current level into your study cards. One click.",
-    importA1: "Import Pre-A1 Starters + A1 Movers",
-    importA2: "Import Cambridge A2 Flyers",
-    importing: "Importing…",
-    success: (added: number) => `${added} Cambridge words added to your collection`,
-    nothingToAdd: "All set — Cambridge words are already in your collection.",
-    failed: "Import failed",
-    notForLevel: "No official YLE wordlist exists for your level (A1–A2 only).",
-    autoImportToast: (added: number) =>
-      `First-time setup: ${added} Cambridge YLE words were imported automatically.`,
-    doneLabel: "Imported",
   },
   apiKey: {
     missingTitle: "API key missing",

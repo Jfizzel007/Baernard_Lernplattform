@@ -2,7 +2,7 @@
  * Build the freestanding mascot PNGs that ship in /public/mascot/.
  *
  * Source artwork (`Lernplatform_bilder/`) is gitignored and lives only
- * on the user's disk. Each source image has a near-uniform light-grey
+ * on the local disk. Each source image has a near-uniform light-grey
  * backdrop; the bear's white body is enclosed by a clean black outline,
  * so a corner-seeded flood fill strips only the surrounding grey while
  * leaving the bear interior untouched.

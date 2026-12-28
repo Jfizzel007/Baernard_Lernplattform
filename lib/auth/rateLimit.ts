@@ -1,6 +1,6 @@
 /**
  * Per-user in-memory rate limit for AI endpoints. Lives in Lambda memory, so
- * it resets on cold start — that's acceptable for Phase 1 (the user-only). Phase 2
+ * it resets on cold start — that's acceptable for a small invite-only app. Phase 2
  * with multiple users should swap this for Upstash/Redis so counts are shared
  * across Lambda instances.
  *

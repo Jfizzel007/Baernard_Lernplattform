@@ -13,7 +13,6 @@ import { useT } from "@/lib/i18n";
 import { useUserStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toast";
 import { CardEditDialog } from "@/components/vocab/CardEditDialog";
-import { CambridgeQuickstart } from "@/components/vocab/CambridgeQuickstart";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { getFrequencyRank } from "@/lib/vocab-sets/frequency";
 
@@ -51,7 +50,7 @@ export function VocabularyContent({
   const goalReached = goalProgressVocab >= dailyNewLimit;
 
   const [cards, setCards] = useState(initialCards);
-  // Adopt fresh server data after router.refresh() (e.g. Cambridge import).
+  // Adopt fresh server data after router.refresh() (e.g. a word list import).
   // RSC props keep their identity between refreshes, so local edits/deletes
   // aren't clobbered by ordinary re-renders.
   const [syncedCards, setSyncedCards] = useState(initialCards);
@@ -219,8 +218,6 @@ export function VocabularyContent({
           </Button>
         </div>
       </header>
-
-      <CambridgeQuickstart existingCardCount={cards.length} />
 
       {cards.length === 0 ? (
         <EmptyState

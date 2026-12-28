@@ -745,7 +745,7 @@ const de = {
     sets: {
       cardTitle: "Vorgegebene Wortlisten",
       cardDesc:
-        "Offizielle Cambridge-YLE-Wortlisten (Pre A1 Starters, A1 Movers, A2 Flyers) plus eigene Pakete. Mit einem Klick in deine Karten übernehmen.",
+        "Wortlisten von A1 bis C2, falsche Freunde und Themenpakete. Mit einem Klick in deine Karten übernehmen.",
       browse: "Listen ansehen",
       addAll: (n: number) => `${n} Wörter hinzufügen`,
       adding: "Füge hinzu…",
@@ -757,7 +757,6 @@ const de = {
       back: "Zurück zur Übersicht",
       backToVocabulary: "Zurück zu Vokabeln",
       wordsCount: (n: number) => `${n} Wörter`,
-      cambridgeOfficial: "Cambridge YLE offiziell",
     },
     sectionPracticeTitle: "Üben",
     sectionPracticeDesc: "Aktive Übungen mit Sofort-Feedback",
@@ -1020,21 +1019,6 @@ const de = {
       intensiveHint: "≈ 90–120 min/Tag · maximaler Fortschritt",
       note: "Setzt alle Werte außer Vokabeln (die behältst du selbst).",
     },
-  },
-  cambridgeQuickstart: {
-    title: "Cambridge YLE — Schnellstart",
-    description:
-      "Übernimm die offiziellen Cambridge-Wortlisten für dein aktuelles Niveau in deine Lernkarten. Mit einem Klick.",
-    importA1: "Pre-A1 Starters + A1 Movers importieren",
-    importA2: "Cambridge A2 Flyers importieren",
-    importing: "Importiere…",
-    success: (added: number) => `${added} Cambridge-Wörter zu deiner Sammlung hinzugefügt`,
-    nothingToAdd: "Alles schon da — Cambridge-Wörter sind bereits in deiner Sammlung.",
-    failed: "Import fehlgeschlagen",
-    notForLevel: "Für dein Niveau gibt es keine offizielle YLE-Liste (nur A1–A2).",
-    autoImportToast: (added: number) =>
-      `Erstes Setup: ${added} Cambridge-YLE-Wörter wurden automatisch importiert.`,
-    doneLabel: "Importiert",
   },
   apiKey: {
     missingTitle: "API-Schlüssel fehlt",

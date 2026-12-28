@@ -1,5 +1,7 @@
 # Bärnard – Project Plan
 
+> Original phase plan from May 2026, kept to show how the project started. Auth, multi-user support and deployment were built afterwards; the README describes the current state.
+
 This is the master plan. Work phase-by-phase. Within a phase, work top-to-bottom. Tick `[ ]` → `[x]` as you finish each task. Don't skip ahead — each phase builds on the previous one.
 
 **Owner:** Jfizzel007
@@ -22,7 +24,7 @@ This is the master plan. Work phase-by-phase. Within a phase, work top-to-bottom
 - [x] Install AI SDKs: `@anthropic-ai/sdk`, `openai`
 - [x] Install Zustand: `zustand`
 - [x] Set up Vitest + React Testing Library
-- [x] Create `.env.local.example` with all expected vars
+- [x] Create `env.example` with all expected vars
 - [x] Add `lib/ai/anthropic.ts` and `lib/ai/openai.ts`
 - [x] Build basic app shell: top nav with placeholders for "Conversation", "Vocabulary", "Lessons", "Progress"
 - [x] Set CEFR level toggle in nav (Zustand: `useUserStore`)

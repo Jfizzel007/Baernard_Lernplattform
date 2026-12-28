@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft, Loader2, Plus, Check, GraduationCap } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, Check } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,8 +14,8 @@ import { CEFR_LEVEL_COLORS, type CefrLevel } from "@/lib/cefr";
 import { cn } from "@/lib/utils";
 
 /**
- * Browse the available curated word sets (Cambridge YLE Pre A1 / A1 / A2,
- * plus the hand-picked CEFR ladder, false friends, and topic packs).
+ * Browse the available curated word sets (hand-picked CEFR ladder, false
+ * friends and topic packs).
  * One-click import into the FSRS deck.
  *
  * Lives at /vocabulary/sets — the natural home next to the user's existing
@@ -74,12 +74,6 @@ export function WordSetsBrowser() {
                     {set.cefrLevel}
                   </Badge>
                 </div>
-                {set.source?.kind === "cambridge-yle" && (
-                  <div className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300 w-fit">
-                    <GraduationCap className="h-3 w-3" />
-                    {t.lessons.sets.cambridgeOfficial}
-                  </div>
-                )}
                 <CardDescription>{set.description[language]}</CardDescription>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
@@ -145,12 +139,6 @@ function SetDetail({ set }: { set: CuratedSet }) {
               {set.cefrLevel}
             </Badge>
           </div>
-          {set.source?.kind === "cambridge-yle" && (
-            <div className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300 w-fit">
-              <GraduationCap className="h-3 w-3" />
-              {t.lessons.sets.cambridgeOfficial}
-            </div>
-          )}
           <CardDescription>{set.description[language]}</CardDescription>
         </CardHeader>
         <CardContent>

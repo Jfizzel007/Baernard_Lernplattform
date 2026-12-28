@@ -1,5 +1,7 @@
 # Architecture
 
+> Original design from May 2026. Since then the app moved to Postgres and Supabase Auth and gained more routes; the README describes the current state.
+
 ## High-level
 A single Next.js app (frontend + API routes in one codebase). SQLite locally, Postgres in production (Phase 4+). All AI inference happens via API calls — no local models, no embeddings DB needed for v1.
 
@@ -49,7 +51,6 @@ prisma/
 docs/
   PROJECT_PLAN.md
   ARCHITECTURE.md
-  CEFR_SPEC.md
 public/
 ```
 

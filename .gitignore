@@ -30,7 +30,6 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-!.env.local.example
 
 # typescript
 *.tsbuildinfo
@@ -44,18 +43,6 @@ prisma/dev.db-journal
 .vscode/
 .idea/
 
-# Local-only source documents (Cambridge wordlist PDFs etc.)
+# Local-only working files
 *.pdf
-
-# Private working notes — kept on disk but never published
-/ideen/
-/fluentpath_claude_code_setup.md
-
-# Source mascot artwork — only the optimized copies in /public/mascot/ ship
-/Lernplatform_bilder/
-
-# Source vocab PDFs + intermediate JSON — only the generated TypeScript
-# wordlists (lib/vocab-sets/auto/*) ship in the repo.
-/lernplatform_pdfs/
-/data/sources/
 .claude/

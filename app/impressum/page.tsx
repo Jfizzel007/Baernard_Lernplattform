@@ -11,8 +11,10 @@ export const metadata: Metadata = {
  *
  * Required by § 5 DDG for any "geschäftsmäßig" digital service
  * available to the German public. Bärnard is a personal learning tool, but
- * because it's publicly reachable at example.com it falls under the
+ * because a public deployment is reachable by anyone it falls under the
  * requirement — the safe play is to ship a full Impressum.
+ *
+ * The operator data below are placeholders. Fill them in before deploying.
  */
 export default function ImpressumPage() {
   return (

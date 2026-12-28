@@ -36,16 +36,14 @@ function ui(cards: VocabCardView[]) {
   );
 }
 
-// Regression: after the Cambridge import + router.refresh(), the list kept
+// Regression: after a word list import + router.refresh(), the list kept
 // showing the empty state because local state was only seeded once.
 describe("VocabularyContent server-prop sync", () => {
   beforeEach(() => {
-    // B1 hides the Cambridge card; auto-import already done → no fetches.
     useUserStore.setState({
       hydrated: true,
       language: "de",
       cefrLevel: "B1",
-      cambridgeAutoImportDone: true,
     });
   });
 

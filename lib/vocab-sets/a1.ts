@@ -13,21 +13,12 @@ export interface CuratedWord {
   pos?: readonly string[];
 }
 
-/**
- * Marks the provenance of a curated set so the UI can show a source badge
- * (e.g. "Cambridge YLE official"). Optional — pre-existing sets carry no source.
- */
-export type CuratedSetSource =
-  | { kind: "cambridge-yle"; tier: "starters" | "movers" | "flyers" };
-
 export interface CuratedSet {
   id: string;
   cefrLevel: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
   title: { de: string; en: string };
   description: { de: string; en: string };
   words: CuratedWord[];
-  /** Optional source attribution. */
-  source?: CuratedSetSource;
 }
 
 const greetings: CuratedWord[] = [

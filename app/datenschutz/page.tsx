@@ -20,6 +20,8 @@ export const metadata: Metadata = {
  * Disclaimer: dies ist ein Boilerplate-Text, der die offensichtlichen
  * DSGVO-Pflichtangaben abdeckt. Für absolute Rechtssicherheit empfiehlt
  * sich der Abgleich mit e-Recht24 / datenschutz-generator.de.
+ *
+ * The operator data below are placeholders. Fill them in before deploying.
  */
 export default function DatenschutzPage() {
   return (
